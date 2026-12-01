@@ -1,0 +1,95 @@
+{
+  "settings": {
+    "title": "30 jaar GGZ Friesland (DEMO)",
+    "countdownSeconds": 15,
+    "minVotes": 1
+  },
+  "questions": [
+    {
+      "id": "demo-q1",
+      "type": "choice",
+      "media": "demo1.jpg",
+      "answers": ["Een sleutelbos van de nachtdienst", "Een kerstversiering", "Een windorgel", "Een fietsslot"],
+      "correct": 0
+    },
+    {
+      "id": "demo-q2",
+      "type": "statements",
+      "topic": "Herstelgericht werken",
+      "media": null,
+      "answers": [
+        "De cliënt is zelf expert van zijn eigen herstel",
+        "Herstel betekent dat alle klachten verdwenen zijn",
+        "Ervaringsdeskundigen spelen een belangrijke rol",
+        "Herstelgericht werken is alleen iets voor de kliniek"
+      ],
+      "truths": [true, false, true, false]
+    },
+    {
+      "id": "demo-q3",
+      "type": "choice",
+      "media": "demo2.jpg",
+      "answers": ["Een stethoscoop", "Een koptelefoon", "Een springtouw", "Een tuinslang"],
+      "correct": 0
+    },
+    {
+      "id": "demo-q4",
+      "type": "statements",
+      "topic": "Werken in de GGZ",
+      "media": "demo3.jpg",
+      "answers": [
+        "Koffie is een onmisbaar onderdeel van elk teamoverleg",
+        "Een goed gesprek begint met luisteren",
+        "Collega's zie je alleen tijdens de overdracht",
+        "Humor helpt om zware dagen door te komen"
+      ],
+      "truths": [false, true, false, true]
+    }
+  ],
+  "timeline": {
+    "referenceYear": 2011,
+    "referenceLabel": "Referentiejaar (halverwege)",
+    "events": [
+      { "id": "demo-e1", "title": "Eerste beeldbelconsult (demo)", "year": 2016, "media": null,
+        "archive": { "name": "Anneke, verpleegkundige (demo)", "text": "Ik weet nog dat we de eerste keer alleen elkaars plafond zagen. Nu kan ik me niet meer voorstellen dat het anders ging.", "file": null } },
+      { "id": "demo-e2", "title": "Opening van een nieuwe locatie (demo)", "year": 2002, "media": "demo4.jpg", "archive": null },
+      { "id": "demo-e3", "title": "Start van een herstelacademie (demo)", "year": 2014, "media": null, "archive": null },
+      { "id": "demo-e4", "title": "Invoering van het elektronisch dossier (demo)", "year": 2008, "media": null, "archive": null },
+      { "id": "demo-e5", "title": "Eerste ervaringsdeskundige in vaste dienst (demo)", "year": 2019, "media": null, "archive": null },
+      { "id": "demo-e6", "title": "Fusie tot één organisatie (demo)", "year": 1998, "media": null, "archive": null }
+    ]
+  },
+  "words": {
+    "durationSeconds": 120,
+    "finalVideo": "demo-slotvideo.mp4",
+    "words": ["Luisteren", "Vertrouwen", "Collega", "Koffie", "Herstel", "Familie", "Geduld", "Humor", "Aandacht", "Samen",
+              "Gesprek", "Hoop", "Nachtdienst", "Teamoverleg", "Ervaring", "Glimlach", "Moed", "Hand", "Thuis", "Toekomst"]
+  },
+  "themes": ["Vertrouwen", "Menselijkheid", "Innovatie", "Samenwerken", "Aandacht", "Luisteren", "Moed", "Ontwikkeling", "Verbinding", "Hoop"],
+  "messages": [
+    "Blijf nieuwsgierig naar het verhaal achter de diagnose.",
+    "Luister meer dan je praat. Dat is het halve werk.",
+    "Neem de tijd voor een kop koffie met je collega's. Daar gebeurt meer dan je denkt.",
+    "Technologie verandert alles, maar een mens heeft nog steeds een mens nodig.",
+    "Wees niet bang om te zeggen dat je het even niet weet.",
+    "Zorg ook goed voor jezelf. Je kunt alleen geven als je zelf niet leeg bent.",
+    "Lach samen, ook op de zware dagen. Humor houdt ons overeind.",
+    "Vertrouwen bouw je in kleine stapjes. Wees er gewoon, elke keer weer.",
+    "Hoop is soms het enige wat je kunt geven. Geef het dan ook.",
+    "Durf af te wijken van het protocol als de mens tegenover je dat nodig heeft.",
+    "Je bent nooit alleen. Vraag hulp, ook als je al dertig jaar meeloopt.",
+    "Kijk naar wat iemand wél kan.",
+    "Wij hebben het fundament gelegd. Bouw er iets moois op.",
+    "Blijf verbinding zoeken: met cliënten, met families, met elkaar.",
+    "Het mooiste van dit vak: je mag iemand een stukje van zijn weg vergezellen.",
+    "Wees zuinig op de vrijwilligers en ervaringsdeskundigen. Zij zien wat wij soms missen.",
+    "Ook als het druk is: geef iemand je volle aandacht, al is het maar vijf minuten.",
+    "Moed is ook: blijven terwijl het moeilijk is.",
+    "Onthoud waarom je hiervoor gekozen hebt.",
+    "Over dertig jaar hopen we dat er minder stigma is. Help daar aan mee.",
+    "Neem je collega's mee in nieuwe ideeën, maar laat niemand achter.",
+    "Een goed gesprek kan meer doen dan je denkt.",
+    "Wees mild. Voor de ander en voor jezelf.",
+    "Geniet van de kleine overwinningen, die zijn vaak het grootst."
+  ]
+}

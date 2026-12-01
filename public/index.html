@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#111318">
+<title>Doe mee met de quiz</title>
+<style>
+  :root { --rood:#e5383b; --groen:#1fa463; --bg:#111318; --card:#1c1f27; --txt:#f4f4f6; --muted:#9aa0ad; --gold:#ffd34d; --team:#555; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { display:flex; flex-direction:column; min-height:100dvh; }
+  header { background:var(--team); padding:18px 16px 14px; text-align:center; transition:background .3s; }
+  header .lbl { font-size:13px; letter-spacing:.12em; text-transform:uppercase; opacity:.85; }
+  header .team { font-size:34px; font-weight:900; letter-spacing:.04em; }
+  main { flex:1; display:flex; flex-direction:column; padding:18px 16px 24px; gap:14px; }
+  .msg { text-align:center; font-size:20px; line-height:1.35; margin:auto 0; color:var(--txt); }
+  .msg small { display:block; color:var(--muted); font-size:15px; margin-top:8px; }
+  .timer { height:12px; background:#2a2e38; border-radius:6px; overflow:hidden; }
+  .timer i { display:block; height:100%; width:100%; background:var(--team); transform-origin:left; }
+  .secs { text-align:center; font-size:15px; color:var(--muted); min-height:20px; }
+  .grid { display:grid; grid-template-columns:1fr; gap:12px; }
+  button.ans { display:flex; align-items:center; gap:14px; width:100%; min-height:72px; padding:12px 16px; border:3px solid transparent;
+    border-radius:16px; background:var(--card); color:var(--txt); font-size:19px; font-weight:600; text-align:left; cursor:pointer; }
+  button.ans .l { flex:0 0 46px; height:46px; border-radius:12px; display:grid; place-items:center; font-size:24px; font-weight:900; background:#2a2e38; }
+  button.ans:disabled { opacity:.45; }
+  button.ans.sel { border-color:#fff; background:var(--team); opacity:1; }
+  button.ans.sel .l { background:rgba(0,0,0,.25); }
+  button.ans.ok { border-color:var(--gold); opacity:1; }
+  button.slot { min-height:62px; font-size:17px; }
+  button.slot .txt { display:flex; flex-direction:column; }
+  button.slot small { font-size:13px; font-weight:400; color:var(--muted); margin-top:2px; }
+  button.slot.sel small { color:rgba(255,255,255,.8); }
+  .event { background:var(--card); border-radius:16px; padding:16px; border-left:6px solid var(--gold); }
+  .event .k { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .event .t { font-size:21px; font-weight:800; margin-top:4px; line-height:1.25; }
+  .event .y { font-size:40px; font-weight:900; color:var(--gold); margin-top:6px; }
+  .big { font-size:64px; text-align:center; margin:0; }
+  .status { position:fixed; bottom:8px; right:10px; font-size:11px; color:var(--muted); }
+  .status.off { color:#ff8a8a; }
+  .scores { display:flex; gap:12px; }
+  .scores div { flex:1; border-radius:16px; padding:18px 8px; text-align:center; font-weight:900; font-size:44px; }
+  .scores span { display:block; font-size:13px; letter-spacing:.1em; font-weight:700; opacity:.85; }
+</style>
+</head>
+<body>
+<header id="hdr"><div class="lbl">Jij speelt mee voor</div><div class="team" id="teamName">…</div></header>
+<main id="main"><p class="msg">Verbinden…</p></main>
+<div class="status" id="status">verbinden…</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function () {
+  const LETTERS = ['A','B','C','D'];
+  const $main = document.getElementById('main');
+  const $status = document.getElementById('status');
+  let me = { id: null, team: null };
+  let state = null, myVote = null, myRound = null, offset = 0, raf = null;
+
+  function getId() { try { return localStorage.getItem('podiumquiz-id'); } catch { return null; } }
+  function setId(v) { try { localStorage.setItem('podiumquiz-id', v); } catch {} }
+  function clearId() { try { localStorage.removeItem('podiumquiz-id'); } catch {} }
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TEAM = t => t === 'rood' ? 'ROOD' : 'GROEN';
+
+  const socket = io({ transports: ['websocket', 'polling'], reconnectionDelayMax: 3000 });
+
+  let thanks = false, sending = false;
+  function join(extra) {
+    socket.timeout(10000).emit('player:join', Object.assign({ id: getId() }, extra || {}), (err, res) => {
+      sending = false;
+      if (err || !res) {
+        // geen antwoord (slechte verbinding): knop weer bruikbaar maken, tekst blijft staan
+        const ok = document.getElementById('askOk');
+        if (ok) { ok.disabled = false; ok.textContent = 'Opnieuw versturen'; }
+        return;
+      }
+      if (res.needMessage) return renderAsk(res);
+      if (extra && extra.message) thanks = true;
+      document.querySelector('#hdr .lbl').textContent = 'Jij speelt mee voor';
+      me = { id: res.id, team: res.team };
+      setId(res.id);
+      document.documentElement.style.setProperty('--team', res.team === 'rood' ? 'var(--rood)' : 'var(--groen)');
+      document.getElementById('teamName').textContent = 'TEAM ' + TEAM(res.team);
+      myVote = res.vote;
+      myRound = res.state.round;
+      apply(res.state);
+    });
+  }
+  socket.on('connect', () => { $status.textContent = 'verbonden'; $status.className = 'status'; join(); });
+  socket.on('disconnect', () => { $status.textContent = 'verbinding kwijt, opnieuw proberen…'; $status.className = 'status off'; });
+  socket.on('state', apply);
+  socket.on('reset', () => { clearId(); join(); });
+
+  // Vraag vóór het indelen in een team
+  function renderAsk(q) {
+    if (document.getElementById('askText')) return; // al zichtbaar: getypte tekst niet weggooien
+    document.documentElement.style.setProperty('--team', '#2a2e38');
+    document.querySelector('#hdr .lbl').textContent = 'Welkom bij de show';
+    document.getElementById('teamName').textContent = 'EERST EVEN DIT';
+    $main.innerHTML = `<div class="event"><div class="k">Jouw boodschap</div><div class="t">${esc(q.question)}</div></div>
+      <textarea id="askText" maxlength="${q.max}" rows="6" placeholder="Typ hier je boodschap…"
+        style="width:100%;border-radius:14px;border:2px solid #2a2e38;background:#1c1f27;color:var(--txt);padding:14px;font:inherit;font-size:17px;resize:vertical"></textarea>
+      <div class="secs" id="askCount" style="text-align:right">0 / ${q.max}</div>
+      <button class="ans" id="askOk" disabled style="justify-content:center;background:var(--gold);color:#111;font-weight:800">OK, verstuur</button>
+      ${q.allowSkip ? `<button id="askSkip" style="background:none;border:none;color:var(--muted);font:inherit;font-size:15px;text-decoration:underline;padding:6px">Overslaan</button>` : ''}
+      <p class="secs" style="margin:0">Je boodschap is anoniem en wordt vanavond gebruikt in de show. Noem geen namen van collega's of cliënten.</p>`;
+    const ta = document.getElementById('askText'), ok = document.getElementById('askOk');
+    ta.addEventListener('input', () => {
+      document.getElementById('askCount').textContent = `${ta.value.length} / ${q.max}`;
+      ok.disabled = !ta.value.trim();
+    });
+    ok.addEventListener('click', () => {
+      if (sending || !ta.value.trim()) return;
+      sending = true; ok.disabled = true; ok.textContent = 'Versturen…';
+      join({ message: ta.value });
+    });
+    const sk = document.getElementById('askSkip');
+    if (sk) sk.addEventListener('click', () => { if (!sending) { sending = true; join({ skipped: true }); } });
+  }
+
+  function apply(s) {
+    offset = s.serverNow - Date.now();
+    if (s.round !== myRound) { myVote = null; myRound = s.round; }
+    state = s;
+    render();
+  }
+
+  const remaining = () => state && state.endsAt ? Math.max(0, state.endsAt - (Date.now() + offset)) : 0;
+
+  function canVote() {
+    if (!state) return false;
+    if (state.mode === 'quiz') return state.phase === 'countdown' && remaining() > 0;
+    return state.phase === 'tl-event';
+  }
+
+  function vote(choice, payload) {
+    if (!canVote()) return;
+    const prev = myVote;
+    myVote = choice; render();
+    if (navigator.vibrate) try { navigator.vibrate(30); } catch {}
+    socket.timeout(4000).emit('player:vote', payload !== undefined ? payload : choice, (err, res) => {
+      if (err || !res || !res.ok) { myVote = prev; render(); }
+    });
+  }
+
+  function bind() {
+    $main.querySelectorAll('button.ans:not([disabled])').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.t !== undefined) {
+        // stellingen: aan/uit zetten en de complete set versturen
+        const cur = Array.isArray(myVote) ? myVote : [];
+        const L = b.dataset.t;
+        const next = cur.includes(L) ? cur.filter(x => x !== L) : LETTERS.filter(x => x === L || cur.includes(x));
+        vote(next.length ? next : null, next);
+      } else vote(b.dataset.l !== undefined ? b.dataset.l : Number(b.dataset.s));
+    }));
+  }
+
+  function scoresHtml(s) {
+    return `<p class="msg" style="margin:20px 0 8px">Tussenstand</p>
+      <div class="scores"><div style="background:var(--rood)"><span>ROOD</span>${s.scores.rood}</div>
+      <div style="background:var(--groen)"><span>GROEN</span>${s.scores.groen}</div></div>`;
+  }
+
+  function render() {
+    cancelAnimationFrame(raf);
+    if (!state || !me.team) return;
+    if (state.phase === 'lobby') {
+      $main.innerHTML = `<p class="msg">${thanks ? '💛 Dank je wel!<small>Je boodschap is bewaard.</small><br>' : ''}Je bent binnen!<small>Hou je telefoon bij de hand. De quiz begint zo.</small></p>`;
+    } else if (state.phase === 'scores') {
+      $main.innerHTML = scoresHtml(state);
+    } else if (state.mode === 'quiz') {
+      renderQuiz();
+    } else if (state.mode === 'words') {
+      renderWordsPhone();
+    } else if (state.mode === 'themes') {
+      renderThemesPhone();
+    } else {
+      renderTimeline();
+    }
+    bind();
+    if (state.mode === 'quiz' && state.phase === 'countdown') tick();
+  }
+
+  // ---------------- ronde 1 ----------------
+  function answerButtons(enabled) {
+    return '<div class="grid">' + state.answers.map((a, i) => {
+      const L = LETTERS[i];
+      const cls = ['ans'];
+      if (myVote === L) cls.push('sel');
+      if (state.phase === 'reveal' && state.correct === i) cls.push('ok');
+      return `<button class="${cls.join(' ')}" data-l="${L}" ${enabled ? '' : 'disabled'}><span class="l">${L}</span><span>${esc(a)}</span></button>`;
+    }).join('') + '</div>';
+  }
+
+  // ---------------- ronde 1: stellingen ----------------
+  function stmButtons(enabled) {
+    const s = state, picks = Array.isArray(myVote) ? myVote : [];
+    return '<div class="grid">' + s.answers.map((a, i) => {
+      const L = LETTERS[i], on = picks.includes(L);
+      const cls = ['ans'];
+      if (on) cls.push('sel');
+      let tag = '';
+      if (s.truths) {
+        const t = s.truths[i];
+        if (t) cls.push('ok');
+        tag = `<small style="display:inline-block;font-size:12px;font-weight:800;margin-top:5px;padding:2px 8px;border-radius:6px;${t ? 'background:var(--gold);color:#111' : 'background:#4a1d20;color:#ffb3b3'}">${t ? 'WAAR' : 'NIET WAAR'}${on ? (t ? ' · +1 voor jou' : ' · −1 voor jou') : ''}</small>`;
+      }
+      return `<button class="${cls.join(' ')}" data-t="${L}" ${enabled ? '' : 'disabled'}><span class="l">${on ? '✓' : L}</span><span>${esc(a)}${tag}</span></button>`;
+    }).join('') + '</div>';
+  }
+  const topicHtml = s => s.topic ? `<div class="event"><div class="k">Onderwerp · vraag ${s.qNumber}</div><div class="t">${esc(s.topic)}</div></div>` : '';
+
+  function renderStatements() {
+    const s = state, picks = Array.isArray(myVote) ? myVote : [];
+    let html = '';
+    switch (s.phase) {
+      case 'media':
+        html = topicHtml(s) + `<p class="msg">👀 Kijk naar het grote scherm<small>Zo meteen komen er vier stellingen.</small></p>`;
+        break;
+      case 'answers':
+        html = topicHtml(s) + `<div class="secs">Wacht tot de klok start. Dan vink je álle stellingen aan die volgens jou waar zijn.</div>` + stmButtons(false);
+        break;
+      case 'countdown':
+        html = topicHtml(s) + `<div class="timer"><i id="bar"></i></div><div class="secs" id="secs"></div>` +
+          `<div class="secs">Tik alle stellingen aan die waar zijn. Goed = +1, fout = −1.</div>` + stmButtons(true);
+        break;
+      case 'closed':
+        html = topicHtml(s) + (picks.length
+          ? `<p class="msg">Stemmen gesloten<small>Jij vond waar: <b>${picks.join(', ')}</b>. Even afwachten…</small></p>`
+          : `<p class="msg">Te laat of niets aangevinkt ⏱️<small>Volgende vraag beter op tijd tikken.</small></p>`);
+        break;
+      case 'reveal': {
+        const raw = picks.reduce((n, L) => n + (s.truths[LETTERS.indexOf(L)] ? 1 : -1), 0);
+        const mine = Math.max(0, raw);
+        const b = s.bonus && s.bonus.includes(me.team);
+        html = topicHtml(s) + `<p class="big">${picks.length ? (raw > 0 ? '🎉' : '😬') : '🤷'}</p>
+          <p class="msg" style="margin:0">${picks.length ? `Jouw score: ${mine} ${mine === 1 ? 'punt' : 'punten'}` : 'Niet gestemd'}
+          <small>${picks.length && raw < 0 ? 'Meer fout dan goed, maar onder 0 kom je niet.' : ''}</small></p>
+          <p class="msg" style="margin:8px 0 0">${b ? '⭐ In jouw team kwam het grootste deel van de spelers boven 0: +1 voor ' + TEAM(me.team) + '!' : '<small>Jouw team had niet het hoogste percentage spelers boven 0. Geen publiekspunt.</small>'}</p>` + stmButtons(false);
+        break;
+      }
+    }
+    $main.innerHTML = html;
+  }
+
+  function renderQuiz() {
+    const s = state;
+    if (s.qType === 'statements') return renderStatements();
+    let html = '';
+    switch (s.phase) {
+      case 'media':
+        html = `<p class="msg">👀 Kijk naar het grote scherm<small>Vraag ${s.qNumber}. De antwoorden komen zo.</small></p>`;
+        break;
+      case 'answers':
+        html = `<div class="secs">Wacht tot de klok start…</div>` + answerButtons(false);
+        break;
+      case 'countdown':
+        html = `<div class="timer"><i id="bar"></i></div><div class="secs" id="secs"></div>` + answerButtons(true) +
+               `<div class="secs">${myVote ? 'Je kunt nog wisselen tot de tijd om is' : 'Tik op je antwoord'}</div>`;
+        break;
+      case 'closed':
+        html = myVote
+          ? `<p class="msg">Stemmen gesloten<small>Jij koos <b>${myVote}</b>. Even afwachten…</small></p>`
+          : `<p class="msg">Te laat! ⏱️<small>Volgende vraag beter op tijd tikken.</small></p>`;
+        break;
+      case 'reveal': {
+        const goodL = LETTERS[s.correct];
+        const good = myVote === goodL;
+        html = resultHtml(myVote !== null, good, `Het juiste antwoord was <b>${goodL}</b>.`, s.bonus) + answerButtons(false);
+        break;
+      }
+    }
+    $main.innerHTML = html;
+  }
+
+  function resultHtml(voted, good, line, bonus) {
+    const b = bonus && bonus.includes(me.team);
+    return `<p class="big">${voted ? (good ? '🎉' : '😬') : '🤷'}</p>
+      <p class="msg" style="margin:0">${voted ? (good ? 'Goed!' : 'Helaas') : 'Niet gestemd'}<small>${line}</small></p>
+      <p class="msg" style="margin:8px 0 0">${b ? '⭐ Jouw team pakt de publieksbonus!' : '<small>Geen publieksbonus voor jouw team.</small>'}</p>`;
+  }
+
+  // ---------------- ronde 4: thema's ----------------
+  function renderThemesPhone() {
+    const s = state, th = s.th || {};
+    if (s.phase === 'th-closing') {
+      $main.innerHTML = `<div style="margin:auto 0;text-align:center">
+        <div class="secs" style="letter-spacing:.15em;text-transform:uppercase;color:var(--gold);font-weight:800">Lees hardop mee</div>
+        <p style="font-size:30px;font-weight:900;line-height:1.25;margin:18px 0">${esc(th.closing || '…')}</p>
+        <div class="secs">Samen, met de hele zaal 💛</div></div>`;
+      return;
+    }
+    if (s.phase === 'th-read') {
+      $main.innerHTML = `<p class="msg">🎧 Luister…<small>De stem van de zaal, aan de collega van ${th.year}. Jouw boodschap klinkt mee.</small></p>`;
+      return;
+    }
+    $main.innerHTML = `<p class="msg">💬 Welke thema's zitten in de stem van de zaal?<small>Kijk mee: de teams kiezen drie thema's uit de boodschappen die jullie vanavond schreven.</small></p>`;
+  }
+
+  // ---------------- ronde 3: woorden ----------------
+  function renderWordsPhone() {
+    const s = state, t = s.w.tally;
+    const tally = `<div class="scores" style="margin-top:6px"><div style="background:var(--rood);font-size:34px"><span>ROOD GERADEN</span>${t.rood}</div>
+      <div style="background:var(--groen);font-size:34px"><span>GROEN GERADEN</span>${t.groen}</div></div>`;
+    let msg;
+    switch (s.phase) {
+      case 'w-ready': msg = `🏐 Ronde 3: omschrijf het woord!<small>Vang je de bal? Kijk naar het scherm en omschrijf het woord voor de teams. Niet noemen, niet rijmen, geen eerste letter. Vastgelopen? Bal door!</small>`; break;
+      case 'w-play': msg = `🎤 Vang je de bal?<small>Kijk naar het scherm en omschrijf het woord. Vastgelopen? Gooi de bal door naar een collega!</small>`; break;
+      case 'w-paused': msg = `⏸️ Even pauze<small>Zo gaat het verder.</small>`; break;
+      default: msg = `⏱️ Tijd!<small>Kijk mee naar wat er nu gebeurt.</small>`;
+    }
+    $main.innerHTML = `<p class="msg">${msg}</p>` + tally;
+  }
+
+  // ---------------- ronde 2: tijdlijn ----------------
+  function slotButtons(enabled, correct) {
+    const sl = state.tl.slots || [];
+    return '<div class="grid">' + sl.map((x, i) => {
+      const cls = ['ans', 'slot'];
+      if (myVote === i) cls.push('sel');
+      if (correct === i) cls.push('ok');
+      return `<button class="${cls.join(' ')}" data-s="${i}" ${enabled ? '' : 'disabled'}><span class="l">${i + 1}</span>
+        <span class="txt">${esc(x.label)}<small>${esc(x.sub)}</small></span></button>`;
+    }).join('') + '</div>';
+  }
+
+  function renderTimeline() {
+    const s = state, tl = s.tl, ev = tl.event;
+    let html = '';
+    if (s.phase === 'tl-board' || !ev) {
+      $main.innerHTML = `<p class="msg">🕰️ Kijk naar de tijdlijn op het scherm<small>Zo meteen kies je waar een gebeurtenis hoort.</small></p>`;
+      return;
+    }
+    const evHtml = `<div class="event"><div class="k">Gebeurtenis ${tl.number} · team ${TEAM(ev.team)} plaatst</div>
+      <div class="t">${esc(ev.title)}</div>${ev.year !== null ? `<div class="y">${ev.year}</div>` : ''}</div>`;
+    switch (s.phase) {
+      case 'tl-event':
+        html = evHtml + `<div class="secs">${myVote !== null ? 'Je kunt nog wisselen tot het team kiest' : 'Waar hoort deze gebeurtenis op de tijdlijn?'}</div>` + slotButtons(true, null);
+        break;
+      case 'tl-placed': case 'tl-claimed': case 'tl-audience': {
+        const pick = myVote !== null && tl.slots[myVote] ? tl.slots[myVote].label : null;
+        html = evHtml + (pick
+          ? `<p class="msg">Stemmen gesloten<small>Jij koos <b>${esc(pick)}</b>. Even afwachten…</small></p>`
+          : `<p class="msg">Stemmen gesloten<small>Je hebt niet gestemd. Volgende keer sneller tikken!</small></p>`);
+        break;
+      }
+      case 'tl-reveal': case 'tl-scored': {
+        const good = myVote === ev.correctSlot;
+        html = evHtml + resultHtml(myVote !== null, good, `Hij hoort in vak <b>${ev.correctSlot + 1}</b>.`, ev.bonus) + slotButtons(false, ev.correctSlot);
+        break;
+      }
+    }
+    $main.innerHTML = html;
+  }
+
+  function tick() {
+    const bar = document.getElementById('bar'), secs = document.getElementById('secs');
+    const total = (state.countdownSeconds || 20) * 1000;
+    const loop = () => {
+      const r = remaining();
+      if (bar) bar.style.transform = `scaleX(${Math.min(1, r / total)})`;
+      if (secs) secs.textContent = r > 0 ? Math.ceil(r / 1000) + ' seconden' : 'Tijd is om';
+      if (r <= 0) { $main.querySelectorAll('button.ans').forEach(b => b.disabled = true); return; }
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+})();
+</script>
+</body>
+</html>

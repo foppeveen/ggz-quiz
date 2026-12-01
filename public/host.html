@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quizmaster</title>
+<style>
+  :root { --rood:#e5383b; --groen:#1fa463; --gold:#ffd34d; --bg:#f3f4f7; --card:#fff; --txt:#16181d; --muted:#6b7280; --line:#e3e5ea; --acc:#2856d8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1116; --card:#191c23; --txt:#eef0f4; --muted:#9aa1ae; --line:#2a2e38; --acc:#6d93ff; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; border:1px solid var(--line); background:var(--card); border-radius:10px; padding:9px 14px; font-weight:600; }
+  button:hover { border-color:var(--muted); }
+  button:disabled { opacity:.4; cursor:default; }
+  button.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.on { background:var(--txt); color:var(--card); border-color:var(--txt); }
+  button.danger { color:#d33; }
+  input[type=text], input[type=number], input[type=password], input[type=url], select, textarea { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:var(--bg); }
+  textarea { min-height:80px; resize:vertical; }
+  header { display:flex; align-items:center; gap:16px; padding:10px 18px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; }
+  .tabs { display:flex; gap:4px; }
+  .tabs button { border:none; background:none; padding:8px 12px; color:var(--muted); }
+  .tabs button.on { color:var(--txt); background:var(--bg); }
+  .stat { margin-left:auto; color:var(--muted); font-size:13px; display:flex; gap:14px; flex-wrap:wrap; }
+  .stat b { color:var(--txt); }
+  .bad { color:#d33; font-weight:600; }
+  main { padding:18px; max-width:1280px; margin:0 auto; }
+  .tab { display:none; } .tab.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .cols { display:grid; grid-template-columns: minmax(0,1.6fr) minmax(280px,1fr); gap:16px; align-items:start; }
+  @media (max-width: 900px) { .cols { grid-template-columns:1fr; } }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .stack { display:flex; flex-direction:column; gap:14px; }
+  .seg { display:inline-flex; background:var(--bg); border-radius:12px; padding:4px; gap:4px; }
+  .seg button { border:none; background:none; padding:8px 16px; }
+  .seg button.on { background:var(--card); color:var(--txt); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+
+  #nextBtn { width:100%; padding:20px; font-size:22px; border-radius:14px; }
+  .phase { display:inline-block; padding:3px 10px; border-radius:20px; background:var(--bg); font-size:13px; font-weight:700; }
+  .preview { display:flex; gap:14px; align-items:flex-start; }
+  .thumb { width:200px; aspect-ratio:16/10; border-radius:10px; background:var(--bg); display:grid; place-items:center; overflow:hidden; flex:0 0 auto; color:var(--muted); font-size:12px; }
+  .thumb img, .thumb video { width:100%; height:100%; object-fit:cover; }
+  .alist { list-style:none; padding:0; margin:0; display:grid; gap:5px; flex:1; }
+  .alist li { padding:6px 10px; border-radius:8px; background:var(--bg); }
+  .alist li.ok { background:rgba(255,211,77,.25); font-weight:700; }
+  .timer { font-size:42px; font-weight:900; font-variant-numeric:tabular-nums; }
+  table.live { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  table.live th, table.live td { padding:6px 8px; text-align:center; border-bottom:1px solid var(--line); }
+  table.live td.ok, table.live th.ok { background:rgba(255,211,77,.25); font-weight:700; }
+  .tm { color:#fff; border-radius:6px; padding:2px 8px; font-weight:800; }
+  .tm.rood { background:var(--rood); } .tm.groen { background:var(--groen); }
+  .scorebox { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .scorebox > div { border-radius:12px; padding:12px; color:#fff; text-align:center; }
+  .scorebox .n { font-size:40px; font-weight:900; line-height:1.1; }
+  .scorebox button { background:rgba(0,0,0,.22); color:#fff; border-color:transparent; min-width:52px; }
+  .scorebox button:hover { background:rgba(0,0,0,.35); border-color:transparent; }
+  .podbtn { flex:1; padding:14px; font-size:16px; }
+  .podbtn.on.rood { background:var(--rood); color:#fff; border-color:var(--rood); }
+  .podbtn.on.groen { background:var(--groen); color:#fff; border-color:var(--groen); }
+  .qlist { list-style:none; padding:0; margin:0; max-height:60vh; overflow:auto; }
+  .qlist li { display:flex; gap:10px; align-items:center; padding:8px; border-radius:9px; cursor:pointer; }
+  .qlist li:hover { background:var(--bg); }
+  .qlist li.cur { background:rgba(40,86,216,.12); outline:1px solid var(--acc); }
+  .qlist .n { width:26px; text-align:center; font-weight:800; color:var(--muted); }
+  .qlist .t { flex:1; font-size:13px; }
+  .qlist .s { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .dotm { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  .evbox .t { font-size:20px; font-weight:800; }
+  .evbox .meta { color:var(--muted); margin-top:4px; }
+  .evbox .y { font-size:28px; font-weight:900; color:#b88a00; }
+  @media (prefers-color-scheme: dark) { .evbox .y { color:var(--gold); } }
+
+  .qedit { display:grid; grid-template-columns:200px 1fr auto; gap:14px; align-items:start; }
+  @media (max-width: 760px) { .qedit { grid-template-columns:1fr; } }
+  .ansrow { display:grid; grid-template-columns:auto 26px 1fr; gap:8px; align-items:center; margin-bottom:6px; }
+  .ansrow label { font-weight:800; }
+  .qnumh { font-weight:800; margin-bottom:8px; display:flex; gap:10px; align-items:center; }
+  .sticky { position:sticky; bottom:0; background:var(--bg); padding:12px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .muted { color:var(--muted); font-size:13px; }
+  .warn { color:#c26b00; font-size:13px; font-weight:600; }
+  .field { display:grid; gap:4px; margin-bottom:14px; max-width:520px; }
+  .field label, .lbl { font-weight:600; }
+  .two { display:grid; grid-template-columns:1fr 140px; gap:10px; }
+  details { margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; }
+  summary { cursor:pointer; font-weight:600; }
+  #login { position:fixed; inset:0; display:grid; place-items:center; background:var(--bg); z-index:50; }
+  #login .card { width:320px; display:grid; gap:10px; }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:0 5px; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="login"><form class="card" id="loginForm">
+  <h2 style="margin:0">Quizmaster</h2>
+  <input type="password" id="pw" placeholder="Wachtwoord" autocomplete="current-password" autofocus>
+  <button class="pri">Inloggen</button>
+  <div class="muted" id="loginErr"></div>
+</form></div>
+
+<header>
+  <h1 id="hTitle">Quizmaster</h1>
+  <div class="tabs">
+    <button data-tab="spel" class="on">Spel</button>
+    <button data-tab="vragen">Vragen ronde 1</button>
+    <button data-tab="tijdlijn">Tijdlijn ronde 2</button>
+    <button data-tab="woorden">Woorden ronde 3</button>
+    <button data-tab="voiceover">Voice-over</button>
+    <button data-tab="instellingen">Instellingen</button>
+  </div>
+  <div class="stat">
+    <span>Telefoons: <b id="cConn">0</b></span>
+    <span>Spelers: <b id="cRood" style="color:var(--rood)">0</b> / <b id="cGroen" style="color:var(--groen)">0</b></span>
+    <span id="cScreen"></span>
+    <span id="cComm"></span>
+    <span>Boodschappen: <b id="cMsg">0</b></span>
+    <span id="cSock"></span>
+  </div>
+</header>
+
+<main>
+<!-- ================= SPEL ================= -->
+<section class="tab on" id="tab-spel">
+  <div class="cols">
+    <div class="stack">
+      <div class="card stack">
+        <div class="row" style="justify-content:space-between">
+          <div class="seg"><button data-mode="quiz">Ronde 1 · Quiz</button><button data-mode="timeline">Ronde 2 · Tijdlijn</button><button data-mode="words">Ronde 3 · Woorden</button><button data-mode="themes">Ronde 4 · Thema's</button></div>
+          <div class="timer" id="timer"></div>
+        </div>
+        <div><span class="phase" id="phase">lobby</span> <b id="qLabel" style="margin-left:8px"></b></div>
+        <button class="pri" id="nextBtn">Start</button>
+        <div class="muted">Tip: <kbd>spatie</kbd> = volgende stap.</div>
+        <div class="row" id="quizBtns">
+          <button data-a="prev">◀ Vorige vraag</button>
+          <button data-a="showAnswers">Toon antwoorden</button>
+          <button data-a="startCountdown">Start aftellen</button>
+          <button data-a="stopVoting">Stop stemmen</button>
+          <button data-a="reveal">Onthul</button>
+        </div>
+        <div class="row" id="tlBtns">
+          <button id="archBtn">📜 Archivaris</button>
+          <button data-a="tlAudience">Toon publiek</button>
+          <button data-a="tlReveal">Onthul jaartal</button>
+          <button data-a="tlBoard">Tijdlijn-overzicht</button>
+        </div>
+        <div class="row" id="wBtns">
+          <button data-a="wEnd">■ Tijd stoppen</button>
+          <button data-a="wCollage">Collage</button>
+          <button data-a="wVideo" id="wVideoBtn">🎬 Slotvideo</button>
+          <button data-a="wReady">Terug naar start</button>
+        </div>
+        <div class="row">
+          <button data-a="scores">Scorebord</button>
+          <button data-a="lobby">Lobby / QR</button>
+        </div>
+        <div class="row" id="videoRow" style="display:none">
+          <span class="muted">Video op scherm:</span>
+          <button data-v="play">▶ Afspelen</button><button data-v="pause">❚❚ Pauze</button><button data-v="restart">↺ Opnieuw</button>
+        </div>
+      </div>
+
+      <!-- ronde 1 -->
+      <div class="card" id="quizCur">
+        <h2>Huidige vraag</h2>
+        <div class="preview"><div class="thumb" id="thumb">geen vraag</div><ol class="alist" id="alist"></ol></div>
+      </div>
+      <div class="card" id="quizLive">
+        <h2>Stemmen publiek – <span id="vc">0</span> stemmen</h2>
+        <table class="live" id="live"></table>
+        <div class="muted" id="bonusInfo" style="margin-top:8px"></div>
+      </div>
+
+      <!-- ronde 3 -->
+      <div class="card evbox" id="wCur"></div>
+
+      <!-- ronde 4 -->
+      <div class="card" id="thCur"></div>
+
+      <!-- ronde 2 -->
+      <div class="card evbox" id="tlCur"></div>
+      <div class="card" id="tlLiveCard">
+        <h2>Publiek per vak – <span id="tvc">0</span> stemmen</h2>
+        <table class="live" id="tlLive"></table>
+        <div class="muted" id="tlBonusInfo" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <h2>Punten</h2>
+        <div class="scorebox">
+          <div style="background:var(--rood)">ROOD<div class="n" id="sRood">0</div>
+            <div class="row" style="justify-content:center"><button data-adj="rood" data-d="-1">−1</button><button data-adj="rood" data-d="1">+1</button></div></div>
+          <div style="background:var(--groen)">GROEN<div class="n" id="sGroen">0</div>
+            <div class="row" style="justify-content:center"><button data-adj="groen" data-d="-1">−1</button><button data-adj="groen" data-d="1">+1</button></div></div>
+        </div>
+        <div id="podBox">
+          <h2 style="margin-top:14px">Podiumteam goed bij deze vraag?</h2>
+          <div class="row">
+            <button class="podbtn rood" data-pod="rood">ROOD goed</button>
+            <button class="podbtn groen" data-pod="groen">GROEN goed</button>
+          </div>
+          <div class="muted" style="margin-top:6px">Kan ook door de Commissaris. Nogmaals klikken draait terug.</div>
+        </div>
+        <div id="stmBox"></div>
+        <div class="muted" id="tlPointsInfo" style="margin-top:10px">In ronde 2 kent de Commissaris de punten toe via <a id="lnkComm2" target="_blank">/commissaris</a>.</div>
+      </div>
+
+      <div class="card">
+        <h2 id="listTitle">Vragen</h2>
+        <ul class="qlist" id="qlist"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Opnieuw beginnen</h2>
+        <div class="row">
+          <button class="danger" id="resetScores">Scores wissen</button>
+          <button class="danger" id="resetPlayers">Spelers opnieuw indelen</button>
+        </div>
+        <div class="muted" style="margin-top:6px">Na de generale repetitie. Scores wissen maakt ook de tijdlijn leeg.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VRAGEN RONDE 1 ================= -->
+<section class="tab" id="tab-vragen">
+  <div class="stack" id="qedits"></div>
+  <div class="sticky">
+    <button id="addQ">+ Vraag toevoegen</button>
+    <button class="pri" id="saveQ">Opslaan</button>
+    <span class="muted" id="saveMsg"></span>
+  </div>
+</section>
+
+<!-- ================= TIJDLIJN RONDE 2 ================= -->
+<section class="tab" id="tab-tijdlijn">
+  <div class="card" style="margin-bottom:14px">
+    <div class="two" style="max-width:640px">
+      <div class="field" style="margin:0"><label>Tekst bij het referentiejaar</label><input type="text" id="tlRefLabel" maxlength="80"></div>
+      <div class="field" style="margin:0"><label>Referentiejaar</label><input type="number" id="tlRefYear"></div>
+    </div>
+    <div class="muted" style="margin-top:8px">De gebeurtenissen worden in deze volgorde gespeeld. Om en om aan de beurt: 1e gebeurtenis voor het team dat begint (Instellingen), 2e voor het andere team, enz.</div>
+  </div>
+  <div class="stack" id="tledits"></div>
+  <div class="sticky">
+    <button id="addE">+ Gebeurtenis toevoegen</button>
+    <button class="pri" id="saveE">Opslaan</button>
+    <span class="muted" id="saveEMsg"></span>
+  </div>
+</section>
+
+<!-- ================= WOORDEN RONDE 3 ================= -->
+<section class="tab" id="tab-woorden">
+  <div class="card stack">
+    <div class="two" style="max-width:640px;grid-template-columns:1fr 1fr">
+      <div class="field" style="margin:0"><label>Speeltijd (minuten)</label><input type="number" id="wDur" min="0.5" max="30" step="0.5"></div>
+      <div></div>
+    </div>
+    <div class="field" style="max-width:none;margin:0"><label>Woorden, één per regel, in speelvolgorde</label>
+      <textarea id="wList" style="min-height:320px;font-size:16px" placeholder="Bijv.&#10;Luisteren&#10;Vertrouwen&#10;Collega&#10;…"></textarea>
+      <span class="muted" id="wCount"></span></div>
+    <div class="field" style="margin:0"><label>Slotvideo (videomontage na de monoloog van de Archivaris)</label>
+      <div class="row"><input type="file" id="wVidFile" accept="video/*"><button id="wVidClear">Verwijderen</button></div>
+      <span class="muted" id="wVidInfo"></span></div>
+    <div class="row">
+      <button class="pri" id="saveW">Opslaan</button>
+      <button id="printW">🖨️ Vellen printen voor de Archivaris</button>
+      <span class="muted" id="saveWMsg"></span>
+    </div>
+    <div class="muted">De vellen komen in speelvolgorde: elk woord groot op een eigen A4 liggend. Overgeslagen woorden legt de Archivaris gewoon weg; het volgende vel is altijd het volgende woord.</div>
+  </div>
+</section>
+
+<!-- ================= VOICE-OVER ================= -->
+<section class="tab" id="tab-voiceover">
+  <div class="cols">
+    <div class="stack">
+      <div class="card stack">
+        <h2 style="margin:0">De stem van de zaal</h2>
+        <div id="voStatus" class="muted"></div>
+        <div class="row">
+          <button class="pri" id="voGen">✍️ Schrijf voice-over</button>
+          <button id="voRead" disabled>📖 Leesmodus</button>
+          <button id="voCopy" disabled>Kopieer tekst</button>
+        </div>
+        <div id="voText" style="font-size:20px;line-height:1.65;white-space:pre-wrap;border-left:4px solid var(--gold);padding:4px 0 4px 16px;min-height:60px" class="muted">Nog geen voice-over geschreven.</div>
+        <div id="voClosingBox"><b>Slotzin</b> <span class="muted">(de zaal leest deze samen hardop, ronde 4)</span><div id="voClosing" style="font-size:20px;font-weight:800;margin-top:4px"></div></div>
+        <div class="muted" id="voMeta"></div>
+        <div id="voEdit" style="display:none" class="stack">
+          <textarea id="voEditText" style="min-height:320px;font-size:17px;line-height:1.55"></textarea>
+          <div><b>Slotzin</b><input type="text" id="voEditClosing" maxlength="200"></div>
+          <div class="row"><button class="pri" id="voEditSave">Opslaan</button><button id="voEditCancel">Annuleren</button></div>
+        </div>
+        <div class="row"><button id="voEditBtn">✏️ Tekst of slotzin aanpassen</button></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h2>Boodschappen uit de zaal (<span id="msgN">0</span>)</h2>
+        <div class="muted" style="margin-bottom:8px">Verwijder ongepaste boodschappen vóór je de voice-over (opnieuw) laat schrijven.</div>
+        <ul class="qlist" id="msgList" style="max-height:70vh"></ul>
+        <button class="danger" id="msgClear" style="margin-top:10px">Alle boodschappen wissen</button>
+      </div>
+      <div class="card">
+        <h2>Thema's ronde 4</h2>
+        <textarea id="thList" style="min-height:220px" placeholder="Eén thema per regel"></textarea>
+        <div class="row" style="margin-top:8px"><button class="pri" id="thSave">Thema's opslaan</button><span class="muted" id="thMsg"></span></div>
+        <div class="muted" style="margin-top:6px">Teams kiezen er 3. Tien thema's is de bedoeling; minimaal 4, maximaal 16.</div>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="readMode" style="position:fixed;inset:0;z-index:60;background:#0b0d12;color:#fff;display:none;overflow:auto;padding:6vh 8vw">
+  <button id="readClose" style="position:fixed;top:14px;right:14px;background:#2b303c;color:#fff;border:none">✕ Sluiten</button>
+  <div style="display:flex;gap:8px;position:fixed;top:14px;left:14px"><button id="readMinus" style="background:#2b303c;color:#fff;border:none">A−</button><button id="readPlus" style="background:#2b303c;color:#fff;border:none">A+</button></div>
+  <div id="readText" style="font-size:34px;line-height:1.6;white-space:pre-wrap;max-width:1000px;margin:40px auto 0"></div>
+</div>
+
+<!-- ================= INSTELLINGEN ================= -->
+<section class="tab" id="tab-instellingen">
+  <div class="card">
+    <div class="field"><label>Titel op het scherm</label><input type="text" id="setTitle"></div>
+    <div class="field"><label>Ronde 1: aftellen (seconden)</label><input type="number" id="setSecs" min="3" max="180"></div>
+    <div class="field"><label>Vraag bij binnenkomst (boodschap voor de toekomstige collega)</label>
+      <input type="text" id="setQuestion" maxlength="200">
+      <label style="font-weight:400"><input type="checkbox" id="setAsk"> Vraag stellen voordat iemand een team krijgt</label>
+      <label style="font-weight:400"><input type="checkbox" id="setSkip"> Overslaan toestaan</label>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center">Jaar van de toekomstige collega <input type="number" id="setYear" min="2030" max="2150" style="width:110px"></label>
+      <span class="muted" id="apiInfo"></span></div>
+    <div class="field"><label>Ronde 2: welk team begint?</label>
+      <select id="setStart"><option value="rood">ROOD</option><option value="groen">GROEN</option></select></div>
+    <div class="field"><label>Minimaal aantal stemmen per team voor de publieksbonus</label><input type="number" id="setMin" min="1" max="500">
+      <span class="muted">Geldt voor beide rondes.</span></div>
+    <div class="field"><label>Adres in de QR-code (optioneel)</label><input type="url" id="setUrl" placeholder="leeg = automatisch"></div>
+    <div class="field"><label>Aftelmuziek ronde 1</label>
+      <div class="row"><input type="file" id="musicFile" accept="audio/*"><button id="musicClear">Verwijderen</button></div>
+      <span class="muted" id="musicInfo"></span>
+      <span class="muted">Zonder muziekbestand tikt het scherm elke seconde. Zorg dat je de rechten hebt (licentie van de zaal of rechtenvrije muziek).</span></div>
+    <button class="pri" id="saveSet">Instellingen opslaan</button> <span class="muted" id="setMsg"></span>
+    <hr style="border:none;border-top:1px solid var(--line);margin:20px 0">
+    <div class="muted">Groot scherm: <a id="lnkScreen" target="_blank"></a><br>
+      Telefoon (publiek): <a id="lnkPhone" target="_blank"></a><br>
+      Commissaris: <a id="lnkComm" target="_blank"></a></div>
+    <hr style="border:none;border-top:1px solid var(--line);margin:20px 0">
+    <div class="row"><button id="demoBtn">🧪 Demo-inhoud laden</button><span class="muted" id="demoMsg"></span></div>
+    <div class="muted" style="margin-top:6px">Vult alle rondes met voorbeeldvragen, gebeurtenissen, woorden, thema's en 24 voorbeeldboodschappen. <b>Overschrijft</b> de huidige inhoud en wist de scores. Alleen om te testen.</div>
+  </div>
+</section>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function () {
+  const LETTERS = ['A','B','C','D'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TEAM = t => t === 'rood' ? 'ROOD' : 'GROEN';
+  const other = t => t === 'rood' ? 'groen' : 'rood';
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+  let PW = null; try { PW = sessionStorage.getItem('pq-pw'); } catch {}
+  let st = null, offset = 0, raf = null;
+  let qs = [], tl = { referenceYear: 2011, referenceLabel: 'Referentiejaar', events: [] }, settings = {};
+  let dirtyQ = false, dirtyE = false, dirtyW = false;
+  let wcfg = { durationSeconds: 300, words: [], finalVideo: null };
+
+  for (const [id, p] of [['lnkScreen', '/screen'], ['lnkPhone', '/'], ['lnkComm', '/commissaris'], ['lnkComm2', '/commissaris']]) {
+    $(id).href = location.origin + p; if (id !== 'lnkComm2') $(id).textContent = location.origin + p;
+  }
+
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
+  }));
+
+  // ---------- verbinding ----------
+  const socket = io({ transports: ['websocket', 'polling'] });
+  function auth(pw) {
+    socket.emit('host:auth', pw, res => {
+      if (res && res.ok) {
+        PW = pw; try { sessionStorage.setItem('pq-pw', pw); } catch {}
+        $('login').style.display = 'none';
+        loadAdmin();
+      } else { $('loginErr').textContent = 'Onjuist wachtwoord'; $('login').style.display = ''; }
+    });
+  }
+  $('loginForm').addEventListener('submit', e => { e.preventDefault(); auth($('pw').value); });
+  socket.on('connect', () => { $('cSock').textContent = ''; if (PW) auth(PW); });
+  socket.on('disconnect', () => { $('cSock').innerHTML = '<span class="bad">server niet bereikbaar</span>'; });
+  const api = (url, opts = {}) => fetch(url, Object.assign({}, opts, { headers: Object.assign({ 'x-admin-password': PW }, opts.headers || {}) }))
+    .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || r.statusText); return d; });
+
+  socket.on('state', s => { offset = s.serverNow - Date.now(); st = s; renderSpel(); });
+  socket.on('votes', v => {
+    if (!st) return;
+    st.voteCount = v.voteCount;
+    if (v.liveStats) st.quiz.liveStats = v.liveStats;
+    if (v.tlLive) st.tlLive = v.tlLive;
+    if (st.mode === 'quiz') renderQuizLive(); else renderTlLive();
+  });
+  socket.on('sizes', sz => { if (st) { st.sizes = sz; renderHeader(); } });
+  socket.on('connected', c => { if (st) { Object.assign(st, c); renderHeader(); } });
+
+  const act = a => socket.emit('host:action', a);
+  let lock = false;
+  function next() { if (lock || $('nextBtn').disabled) return; lock = true; setTimeout(() => lock = false, 600); act({ type: 'next' }); }
+  $('nextBtn').addEventListener('click', next);
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || !$('tab-spel').classList.contains('on')) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    e.preventDefault(); next();
+  });
+  document.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => act({ type: b.dataset.a })));
+  document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => act({ type: 'video', cmd: b.dataset.v })));
+  document.querySelectorAll('[data-adj]').forEach(b => b.addEventListener('click', () => act({ type: 'adjust', team: b.dataset.adj, delta: +b.dataset.d })));
+  document.querySelectorAll('[data-pod]').forEach(b => b.addEventListener('click', () => act({ type: 'podium', team: b.dataset.pod })));
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    if (st && st.mode === b.dataset.mode) return;
+    if (st && ['countdown', 'tl-event', 'tl-placed', 'tl-claimed', 'tl-audience', 'tl-reveal', 'w-play', 'th-read'].includes(st.phase) && !confirm('Er loopt nog een vraag, gebeurtenis of klok. Toch van ronde wisselen? (De klok van ronde 3 wordt dan gepauzeerd.)')) return;
+    act({ type: 'setMode', mode: b.dataset.mode });
+  }));
+  $('archBtn').addEventListener('click', () => act({ type: 'archive' }));
+  $('resetScores').addEventListener('click', () => { if (confirm('Alle scores, uitslagen en de tijdlijn wissen?')) act({ type: 'resetScores' }); });
+  $('resetPlayers').addEventListener('click', () => { if (confirm('Alle spelers opnieuw indelen? Iedereen krijgt mogelijk een ander team.')) act({ type: 'resetPlayers' }); });
+
+  const PHASE_NL = {
+    lobby: 'Lobby', scores: 'Scorebord', media: 'Foto/video', answers: 'Antwoorden', countdown: 'Aftellen', closed: 'Stemmen dicht', reveal: 'Onthuld',
+    'tl-board': 'Tijdlijn-overzicht', 'tl-event': 'Gebeurtenis · publiek stemt', 'tl-placed': 'Geplaatst · wacht op claim', 'tl-claimed': 'Claim/pas ingevoerd',
+    'tl-audience': 'Publiek getoond', 'tl-reveal': 'Jaartal onthuld · wacht op punten', 'tl-scored': 'Punten toegekend',
+    'th-pick': 'Teams kiezen thema\'s', 'th-locked': 'Keuzes vastgelegd', 'th-read': 'Voorlezen', 'th-closing': 'Slotzin',
+    'w-ready': 'Klaar om te starten', 'w-play': 'Klok loopt', 'w-paused': 'Gepauzeerd', 'w-end': 'Tijd is om', 'w-collage': 'Collage', 'w-video': 'Slotvideo',
+  };
+
+  function nextLabel(s) {
+    if (s.mode === 'themes') {
+      switch (s.phase) {
+        case 'lobby': return ['▶ Toon de thema\'s', false];
+        case 'th-pick': return ['▶ Keuzes vastleggen en tonen', false];
+        case 'th-locked': return ['▶ Start voorlezen (scherm dimt)', false];
+        case 'th-read': return ['▶ Slotzin: de zaal leest mee', false];
+        case 'th-closing': return ['▶ Naar de stand', false];
+        case 'scores': return ['Stand staat op het scherm', true];
+      }
+      return ['▶', false];
+    }
+    if (s.mode === 'words') {
+      const w = s.wFull;
+      switch (s.phase) {
+        case 'lobby': case 'scores': return ['▶ Naar ronde 3', false];
+        case 'w-ready': return [w.left ? `▶ Start klok (${Math.round(w.duration / 60)} min)` : 'Geen woorden over', !w.left];
+        case 'w-play': return ['⏸ Pauzeer klok', false];
+        case 'w-paused': return ['▶ Hervat klok', false];
+        case 'w-end': return ['▶ Toon collage', false];
+        case 'w-collage': return [w.hasVideo ? '▶ Start slotvideo' : 'Geen slotvideo ingesteld', !w.hasVideo];
+        case 'w-video': return ['🎬 Slotvideo loopt', true];
+      }
+      return ['▶', false];
+    }
+    if (s.mode === 'quiz') {
+      const q = s.quiz, hasNext = q.qNumber < q.qTotal;
+      switch (s.phase) {
+        case 'lobby': case 'scores': return [hasNext ? `▶ Start vraag ${q.qNumber + 1}` : 'Geen vragen meer', !hasNext];
+        case 'media': return ['▶ Toon antwoorden', false];
+        case 'answers': return ['▶ Start aftellen + muziek', false];
+        case 'countdown': return ['■ Stop stemmen nu', false];
+        case 'closed': return ['▶ Onthul goede antwoord', false];
+        case 'reveal': return [hasNext ? `▶ Volgende vraag (${q.qNumber + 1})` : '▶ Naar eindstand', false];
+      }
+      return ['▶', false];
+    }
+    const list = s.tlList;
+    const nextIdx = list.findIndex((e, i) => i > s.tlFull.number - 1 && !e.scored);
+    const anyLeft = list.some(e => !e.scored);
+    const nextFrom = (i) => i >= 0 ? `▶ Toon gebeurtenis ${i + 1}` : null;
+    switch (s.phase) {
+      case 'lobby': case 'scores': case 'tl-board': {
+        const i = list.findIndex((e, j) => j > s.tlFull.number - 1 && !e.scored);
+        return i >= 0 ? [nextFrom(i), false] : [anyLeft ? '▶ Toon volgende gebeurtenis' : 'Alle gebeurtenissen gespeeld', !anyLeft || i < 0];
+      }
+      case 'tl-event': return ['⏳ Wacht op Commissaris: plaatsing', true];
+      case 'tl-placed': return ['⏳ Wacht op Commissaris: claim of pas', true];
+      case 'tl-claimed': return ['▶ Toon stemming publiek', false];
+      case 'tl-audience': return ['▶ Onthul jaartal', false];
+      case 'tl-reveal': return ['⏳ Wacht op Commissaris: punten', true];
+      case 'tl-scored': return nextIdx >= 0 ? [`▶ Volgende gebeurtenis (${nextIdx + 1})`, false] : ['▶ Toon complete tijdlijn', false];
+    }
+    return ['▶', false];
+  }
+
+  function renderHeader() {
+    $('cConn').textContent = st.connected;
+    $('cRood').textContent = st.sizes.rood; $('cGroen').textContent = st.sizes.groen;
+    $('cScreen').innerHTML = st.screens ? `Scherm: <b>${st.screens}</b>` : '<span class="bad">Groot scherm niet verbonden</span>';
+    $('cComm').innerHTML = st.commissarissen ? `Commissaris: <b>✓</b>` : (st.mode === 'timeline' ? '<span class="bad">Commissaris niet verbonden</span>' : 'Commissaris: –');
+  }
+
+  function renderSpel() {
+    const s = st, quiz = s.mode === 'quiz';
+    $('hTitle').textContent = s.title;
+    renderHeader();
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === s.mode));
+    $('phase').textContent = PHASE_NL[s.phase] || s.phase;
+    const [lbl, dis] = nextLabel(s);
+    $('nextBtn').textContent = lbl; $('nextBtn').disabled = dis;
+    $('sRood').textContent = s.scores.rood; $('sGroen').textContent = s.scores.groen;
+    const words = s.mode === 'words', tlm = s.mode === 'timeline', thm = s.mode === 'themes';
+    for (const id of ['quizBtns', 'quizCur', 'quizLive', 'podBox']) $(id).style.display = quiz ? '' : 'none';
+    for (const id of ['tlBtns', 'tlCur', 'tlLiveCard']) $(id).style.display = tlm ? '' : 'none';
+    for (const id of ['wBtns', 'wCur']) $(id).style.display = words ? '' : 'none';
+    $('thCur').style.display = thm ? '' : 'none';
+    $('tlPointsInfo').style.display = quiz ? 'none' : '';
+    $('tlPointsInfo').innerHTML = thm ? 'In ronde 4 tikt de Commissaris de keuzes van de teams in; jij onthult de thema\'s tijdens het voorlezen. +3 per goed thema gaat automatisch.'
+      : `In ronde ${words ? 3 : 2} kent de Commissaris de punten toe via <a href="${location.origin}/commissaris" target="_blank">/commissaris</a>.`;
+    if (quiz) renderQuiz(); else if (words) renderW(); else if (thm) renderTh(); else renderTl();
+    cancelAnimationFrame(raf); timerLoop();
+  }
+
+  // ---------- ronde 1 ----------
+  function renderQuiz() {
+    const s = st, q = s.quiz, item = q.list[q.qNumber - 1];
+    $('qLabel').textContent = q.qNumber > 0 ? `Vraag ${q.qNumber} / ${q.qTotal}` : `${q.qTotal} vragen`;
+    $('videoRow').style.display = item && item.media && item.media.type === 'video' ? '' : 'none';
+    const th = $('thumb');
+    if (!item) { th.textContent = 'geen vraag'; th.dataset.k = ''; $('alist').innerHTML = ''; }
+    else {
+      const m = item.media, key = m ? m.file : '';
+      if (th.dataset.k !== key) {
+        th.dataset.k = key;
+        th.innerHTML = !m ? 'geen media' : m.type === 'video' ? `<video src="/media/${esc(m.file)}" muted></video>` : `<img src="/media/${esc(m.file)}">`;
+      }
+      $('alist').innerHTML = item.type === 'statements'
+        ? `<li style="background:none;padding:0 0 4px"><b>Onderwerp:</b> ${esc(item.topic || '')}</li>` +
+          item.answers.map((a, i) => `<li class="${item.truths[i] ? 'ok' : ''}"><b>${LETTERS[i]}</b> ${esc(a)} <span class="muted">${item.truths[i] ? '· WAAR' : '· niet waar'}</span></li>`).join('')
+        : item.answers.map((a, i) => `<li class="${i === item.correct ? 'ok' : ''}"><b>${LETTERS[i]}</b> ${esc(a)}${i === item.correct ? ' ✓' : ''}</li>`).join('');
+    }
+    const h = item ? q.history[item.id] : null;
+    const stm = item && item.type === 'statements';
+    $('podBox').style.display = stm ? 'none' : '';
+    $('stmBox').innerHTML = stm ? stmPicker(item, h) : '';
+    $('stmBox').querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+      const [t, L] = b.dataset.pick.split(':');
+      if (L === 'none') act({ type: 'stmPicks', team: t, letters: [] });
+      else if (L === 'clear') act({ type: 'stmPicks', team: t, letters: null });
+      else act({ type: 'stmPicks', team: t, toggle: L });
+    }));
+    document.querySelectorAll('[data-pod]').forEach(b => { b.classList.toggle('on', !!(h && h.podium && h.podium[b.dataset.pod])); b.disabled = !item; });
+    $('listTitle').textContent = 'Vragen ronde 1';
+    $('qlist').innerHTML = q.list.map((x, i) => {
+      const hx = q.history[x.id];
+      let sub = '';
+      if (hx) {
+        const parts = [];
+        if (hx.type === 'statements') {
+          if (hx.podiumPoints?.rood) parts.push('R+' + hx.podiumPoints.rood);
+          if (hx.podiumPoints?.groen) parts.push('G+' + hx.podiumPoints.groen);
+        } else { if (hx.podium?.rood) parts.push('🔴'); if (hx.podium?.groen) parts.push('🟢'); }
+        if (hx.bonus?.length) parts.push('⭐' + hx.bonus.map(t => t[0].toUpperCase()).join(''));
+        sub = parts.join(' ') || 'gespeeld';
+      }
+      const label = x.type === 'statements' ? '📋 ' + (x.topic || '(geen onderwerp)') : (x.answers[x.correct] || '(geen antwoord)');
+      return `<li data-i="${i}" class="${i === q.qNumber - 1 ? 'cur' : ''}"><span class="n">${i + 1}</span>
+        <span class="t">${esc(label)}</span><span class="s">${sub}</span></li>`;
+    }).join('') || '<li class="muted">Nog geen vragen. Ga naar "Vragen ronde 1".</li>';
+    $('qlist').querySelectorAll('li[data-i]').forEach(li => li.addEventListener('click', () => {
+      if (st.phase === 'countdown' && !confirm('Het aftellen loopt. Toch naar deze vraag?')) return;
+      act({ type: 'goto', index: +li.dataset.i });
+    }));
+    renderQuizLive();
+  }
+
+  // Stellingen: invoer van de letters die de podiumteams omhoog hielden
+  function stmPicker(item, h) {
+    const rows = ['rood', 'groen'].map(t => {
+      const picks = h && h.picks ? h.picks[t] : null;
+      const pts = h && h.podiumPoints ? h.podiumPoints[t] : 0;
+      const btns = LETTERS.map(L => {
+        const on = Array.isArray(picks) && picks.includes(L);
+        return `<button data-pick="${t}:${L}" style="min-width:46px;${on ? `background:var(--${t});color:#fff;border-color:var(--${t})` : ''}">${L}</button>`;
+      }).join('');
+      const none = Array.isArray(picks) && !picks.length;
+      return `<div class="row" style="margin-top:8px"><span class="tm ${t}" style="width:68px;text-align:center">${TEAM(t)}</span>${btns}
+        <button data-pick="${t}:none" style="${none ? 'background:var(--txt);color:var(--card)' : ''}">geen</button>
+        <b style="margin-left:auto">${picks === null ? '<span class="muted">nog niet ingevoerd</span>' : '+' + pts}</b>
+        ${picks !== null ? `<button data-pick="${t}:clear" title="Invoer wissen">↺</button>` : ''}</div>`;
+    }).join('');
+    return `<h2 style="margin-top:14px">Welke stellingen hield het podium omhoog?</h2>${rows}
+      <div class="muted" style="margin-top:6px">+1 per ware, −1 per onware stelling, minimaal 0. Telt mee zodra het antwoord onthuld is. Kan ook door de Commissaris.</div>`;
+  }
+
+  function renderQuizLive() {
+    const s = st, q = s.quiz, item = q.list[q.qNumber - 1];
+    $('vc').textContent = s.voteCount;
+    if (item && item.type === 'statements') return renderStmLive(item);
+    const h = item && q.history[item.id];
+    const showRes = s.phase === 'reveal' && h && h.stats;
+    const stats = showRes ? h.stats : q.liveStats;
+    const cor = item ? item.correct : -1;
+    let html = '<tr><th></th>' + LETTERS.map((l, i) => `<th class="${i === cor ? 'ok' : ''}">${l}</th>`).join('') + '<th>Totaal</th><th>% goed</th></tr>';
+    for (const t of ['rood', 'groen']) {
+      const x = stats[t], tot = x.total;
+      html += `<tr><td><span class="tm ${t}">${TEAM(t)}</span></td>` + LETTERS.map((l, i) => `<td class="${i === cor ? 'ok' : ''}">${x[l]}</td>`).join('') +
+        `<td>${tot}</td><td>${tot && cor >= 0 ? Math.round(x[LETTERS[cor]] / tot * 100) + '%' : '–'}</td></tr>`;
+    }
+    $('live').innerHTML = html;
+    $('bonusInfo').textContent = showRes ? bonusText(h, s) : (s.phase === 'countdown' ? 'Stemmen lopen…' : '');
+  }
+
+  function renderStmLive(item) {
+    const s = st, h = s.quiz.history[item.id];
+    const showRes = s.phase === 'reveal' && h && h.stats;
+    const stats = showRes ? h.stats : s.quiz.liveStats;
+    let html = '<tr><th></th>' + LETTERS.map((l, i) => `<th class="${item.truths[i] ? 'ok' : ''}">${l}${item.truths[i] ? ' ✓' : ''}</th>`).join('') + '<th>Stemmers</th><th>Boven 0</th></tr>';
+    for (const t of ['rood', 'groen']) {
+      const x = stats[t] || { A: 0, B: 0, C: 0, D: 0, total: 0, plus: 0 };
+      html += `<tr><td><span class="tm ${t}">${TEAM(t)}</span></td>` + LETTERS.map((l, i) => `<td class="${item.truths[i] ? 'ok' : ''}">${x[l]}</td>`).join('') +
+        `<td>${x.total}</td><td><b>${x.total ? Math.round((x.plus || 0) / x.total * 100) : 0}%</b> <span class="muted">(${x.plus || 0})</span></td></tr>`;
+    }
+    $('live').innerHTML = html;
+    if (showRes) {
+      $('bonusInfo').textContent = h.bonus && h.bonus.length
+        ? 'Publiekspunt (hoogste % spelers boven 0): ' + h.bonus.map(TEAM).join(' + ')
+        : `Geen publiekspunt: niemand kwam boven 0 (of een team had minder dan ${s.settings.minVotes} stemmers).`;
+    } else $('bonusInfo').textContent = s.phase === 'countdown' ? 'Stemmen lopen… (✓ = waar, "boven 0" = spelers met meer goed dan fout)' : '';
+  }
+
+  function bonusText(h, s) {
+    if (h.bonus && h.bonus.length) return 'Publieksbonus: ' + h.bonus.map(TEAM).join(' + ');
+    const few = h.pct && ['rood', 'groen'].some(t => h.pct[t] === null);
+    return 'Geen publieksbonus' + (few ? ` (een team had minder dan ${s.settings.minVotes} stemmen).` : '.');
+  }
+
+  // ---------- ronde 2 ----------
+  function renderTl() {
+    const s = st, t = s.tlFull, ev = t.event, ph = s.phase;
+    $('qLabel').textContent = ev ? `Gebeurtenis ${t.number} / ${t.total}` : `${t.items.length - 1} van ${t.total} geplaatst`;
+    $('videoRow').style.display = 'none';
+    $('archBtn').disabled = !t.hasArchive || !ev;
+    $('archBtn').classList.toggle('on', !!t.archive);
+    $('archBtn').textContent = t.archive ? '📜 Archivaris sluiten' : '📜 Archivaris';
+    document.querySelector('[data-a=tlAudience]').disabled = ph !== 'tl-claimed';
+    document.querySelector('[data-a=tlReveal]').disabled = !['tl-claimed', 'tl-audience'].includes(ph);
+
+    if (!ev) {
+      $('tlCur').innerHTML = `<h2>Ronde 2 · tijdlijn</h2><div class="muted">Referentiejaar ${t.referenceYear}. ${t.total} gebeurtenissen klaar.</div>`;
+    } else {
+      const A = ev.team, B = other(A);
+      const slotName = i => i === null ? '–' : `vak ${i + 1} (${esc(t.slots[i].label)})`;
+      let claim = '–';
+      if (ev.claimDone) claim = ev.bSlot === null ? 'past' : 'claimt ' + slotName(ev.bSlot);
+      $('tlCur').innerHTML = `<h2>Huidige gebeurtenis</h2>
+        <div class="t">${esc(ev.title)}</div>
+        <div class="y">${ev.year} <span class="muted" style="font-size:14px;font-weight:600">→ juiste vak ${ev.correctSlot + 1}</span></div>
+        <div class="meta" style="margin-top:8px"><span class="tm ${A}">${TEAM(A)}</span> plaatst: <b>${slotName(ev.aSlot)}</b></div>
+        <div class="meta"><span class="tm ${B}">${TEAM(B)}</span>: <b>${claim}</b></div>
+        ${t.hasArchive ? '<div class="meta">📜 Archivaris-fragment beschikbaar</div>' : ''}`;
+    }
+    $('listTitle').textContent = 'Gebeurtenissen ronde 2';
+    $('qlist').innerHTML = s.tlList.map((e, i) => {
+      let sub = e.scored ? Object.entries(e.points).filter(([, v]) => v).map(([k, v]) => `${k[0].toUpperCase()}${v > 0 ? '+' : ''}${v}`).join(' ') : '';
+      if (e.scored && e.bonus?.length) sub += ' ⭐' + e.bonus.map(x => x[0].toUpperCase()).join('');
+      if (e.scored && !sub.trim()) sub = 'gespeeld';
+      return `<li data-i="${i}" class="${i === t.number - 1 && ev ? 'cur' : ''}"><span class="n">${i + 1}</span>
+        <span class="dotm" style="background:var(--${e.team})" title="${TEAM(e.team)} aan de beurt"></span>
+        <span class="t">${e.year} · ${esc(e.title)}${e.hasArchive ? ' 📜' : ''}</span><span class="s">${sub}</span></li>`;
+    }).join('') || '<li class="muted">Nog geen gebeurtenissen. Ga naar "Tijdlijn ronde 2".</li>';
+    $('qlist').querySelectorAll('li[data-i]').forEach(li => li.addEventListener('click', () => {
+      if (['tl-event', 'tl-placed', 'tl-claimed', 'tl-audience', 'tl-reveal'].includes(st.phase) && !confirm('Er loopt een gebeurtenis. Toch wisselen? De lopende gebeurtenis begint dan later opnieuw.')) return;
+      act({ type: 'tlGoto', index: +li.dataset.i });
+    }));
+    renderTlLive();
+  }
+
+  function renderTlLive() {
+    const s = st, t = s.tlFull, ev = t.event;
+    const stats = ev && ev.stats ? ev.stats : s.tlLive;
+    $('tvc').textContent = stats ? stats.rood.total + stats.groen.total : 0;
+    if (!ev || !stats) { $('tlLive').innerHTML = ''; $('tlBonusInfo').textContent = ev ? 'Nog geen stemmen.' : ''; return; }
+    const c = ev.correctSlot;
+    let html = '<tr><th></th>' + t.slots.map((x, i) => `<th class="${i === c ? 'ok' : ''}" title="${esc(x.label)}">${i + 1}</th>`).join('') + '<th>Totaal</th><th>% goed</th></tr>';
+    for (const tm of ['rood', 'groen']) {
+      const x = stats[tm];
+      html += `<tr><td><span class="tm ${tm}">${TEAM(tm)}</span></td>` + x.slots.map((v, i) => `<td class="${i === c ? 'ok' : ''}">${v}</td>`).join('') +
+        `<td>${x.total}</td><td>${x.total ? Math.round((x.slots[c] || 0) / x.total * 100) + '%' : '–'}</td></tr>`;
+    }
+    $('tlLive').innerHTML = html;
+    $('tlBonusInfo').textContent = ['tl-reveal', 'tl-scored'].includes(s.phase) && ev.bonus ? bonusText({ bonus: ev.bonus, pct: ev.pct }, s)
+      : s.phase === 'tl-event' ? 'Stemmen lopen tot de Commissaris de plaatsing invoert.' : 'Stemmen gesloten.';
+  }
+
+  // Thema-woord in de tekst vinden: 'Samenwerken' vindt ook 'samenwerking', 'Vertrouwen' ook 'vertrouw'
+  const themeStem = t => { const l = t.toLowerCase(); return l.length > 6 ? l.slice(0, l.length - 2) : l; };
+  const themeRegex = t => new RegExp('(?<!\\p{L})(' + themeStem(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\p{L}*)', 'giu');
+  const themeInText = t => !!(vo.summary && themeRegex(t).test(vo.summary.text));
+
+  function renderTh() {
+    const s = st, th = s.thFull, ph = s.phase, reading = ph === 'th-read';
+    $('qLabel').textContent = `${th.revealed.length} thema's onthuld · ROOD +${th.points.rood} · GROEN +${th.points.groen}`;
+    $('videoRow').style.display = 'none';
+    $('listTitle').textContent = 'Keuzes van de teams';
+    $('qlist').innerHTML = ['rood', 'groen'].map(t => `<li style="cursor:default"><span class="tm ${t}">${TEAM(t)}</span>
+      <span class="t">${th.picks[t].map(esc).join(' · ') || '<span class="muted">nog niets gekozen</span>'}</span><span class="s">${th.picks[t].length}/${th.maxPicks}</span></li>`).join('');
+    const warn = th.inText.length > 4 ? `<div class="warn" style="margin-bottom:8px">⚠️ ${th.inText.length} thema's aangevinkt: dan is het voor de teams bijna niet mis te gokken. Mik op 3 à 4.</div>` : '';
+    const rows = th.themes.map(name => {
+      const inT = th.inText.includes(name), rev = th.revealed.includes(name);
+      const who = ['rood', 'groen'].filter(t => th.picks[t].includes(name)).map(t => `<span class="tm ${t}" style="font-size:11px">${TEAM(t)}</span>`).join(' ');
+      const lit = themeInText(name) ? '<span class="muted" title="Komt letterlijk voor in de voice-overtekst">📝 in tekst</span>' : '';
+      let action = '';
+      if (rev) action = `<span style="color:#b88a00;font-weight:800">⭐ onthuld</span> <button data-thun="${esc(name)}" title="Onthulling terugdraaien" style="padding:4px 8px">↶</button>`;
+      else if (reading) action = `<button data-threv="${esc(name)}" class="${inT ? 'pri' : ''}" style="padding:6px 12px">Onthul</button>`;
+      return `<tr style="${inT ? 'background:rgba(255,211,77,.18)' : ''}">
+        <td style="text-align:left"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" data-thin="${esc(name)}" ${inT ? 'checked' : ''} ${rev ? 'disabled' : ''}>${esc(name)}</label></td>
+        <td>${lit}</td><td>${who}</td><td style="text-align:right">${action}</td></tr>`;
+    }).join('');
+    $('thCur').innerHTML = `<h2>Thema's · vink aan wat in de tekst zit</h2>${warn}
+      <table class="live" style="font-size:14px"><tr><th style="text-align:left">Zit erin?</th><th></th><th>Gekozen door</th><th></th></tr>${rows}</table>
+      <div class="muted" style="margin-top:8px">${reading ? 'Tik op <b>Onthul</b> zodra de voorlezer het thema uitspreekt. Aangevinkte thema\'s zijn blauw.' : 'Aangevinkte thema\'s staan goud gemarkeerd in de leesmodus (tab Voice-over). Onthullen kan zodra het voorlezen begint.'}</div>
+      <div style="margin-top:12px"><b>Slotzin:</b> ${th.closing ? esc(th.closing) : '<span class="warn">nog geen slotzin. Schrijf of vul hem in bij de tab Voice-over.</span>'}</div>
+      <div class="row" style="margin-top:10px"><button id="thToRead">📖 Leesmodus</button><button class="danger" id="thResetBtn">Ronde 4 opnieuw</button></div>`;
+    $('thCur').querySelectorAll('[data-thin]').forEach(c => c.addEventListener('change', () => act({ type: 'thInText', theme: c.dataset.thin })));
+    $('thCur').querySelectorAll('[data-threv]').forEach(b => b.addEventListener('click', () => act({ type: 'thReveal', theme: b.dataset.threv })));
+    $('thCur').querySelectorAll('[data-thun]').forEach(b => b.addEventListener('click', () => { if (confirm('Onthulling van "' + b.dataset.thun + '" terugdraaien? De punten gaan er dan weer af.')) act({ type: 'thUnreveal', theme: b.dataset.thun }); }));
+    $('thToRead').addEventListener('click', () => { if (vo.summary) { renderVo(); $('readMode').style.display = 'block'; } else alert('Er is nog geen voice-overtekst.'); });
+    $('thResetBtn').addEventListener('click', () => { if (confirm('Alle keuzes, aanvinkingen en onthullingen van ronde 4 wissen?')) act({ type: 'thReset' }); });
+    renderVo(); // markeringen in de leesmodus bijwerken
+  }
+
+  function renderW() {
+    const s = st, w = s.wFull, ph = s.phase;
+    $('qLabel').textContent = `${w.total - w.left} van ${w.total} woorden gehad`;
+    $('videoRow').style.display = 'none';
+    $('wVideoBtn').disabled = !w.hasVideo;
+    document.querySelector('[data-a=wEnd]').disabled = !['w-play', 'w-paused'].includes(ph);
+    $('listTitle').textContent = 'Woorden ronde 3 (log)';
+    $('wCur').innerHTML = `<h2>Huidig woord ${ph === 'w-play' ? '(staat op het scherm)' : '(nog niet op het scherm)'}</h2>
+      <div class="t" style="font-size:30px">${esc(w.word || '— woorden op —')}</div>
+      <div class="meta">Hierna: ${w.upcoming.map(esc).join(' · ') || '–'}</div>
+      <div class="meta" style="margin-top:8px"><span class="tm rood">ROOD ${w.tally.rood}</span> <span class="tm groen">GROEN ${w.tally.groen}</span> · ${w.tally.skipped} overgeslagen · nog ${w.left} op de lijst</div>
+      ${ph === 'w-paused' ? `<div class="meta">Pauze, nog ${Math.ceil((w.remaining || 0) / 1000)} s</div>` : ''}
+      <div class="row" style="margin-top:12px"><button class="danger" id="wResetBtn">Ronde 3 opnieuw (log wissen)</button></div>`;
+    $('wResetBtn').addEventListener('click', () => { if (confirm('Alle geraden woorden en punten van ronde 3 wissen?')) act({ type: 'wReset' }); });
+    $('qlist').innerHTML = w.log.slice().reverse().map((e, j) => `<li><span class="n">${w.log.length - j}</span>
+      <span class="dotm" style="background:${e.team ? `var(--${e.team})` : 'var(--line)'}"></span>
+      <span class="t">${esc(e.word)}</span><span class="s">${e.team ? TEAM(e.team) + ' +1' : 'overgeslagen'}</span></li>`).join('') || '<li class="muted">Nog geen woorden gespeeld.</li>';
+  }
+
+  function timerLoop() {
+    const r = st.endsAt ? Math.max(0, st.endsAt - (Date.now() + offset)) : 0;
+    const t = Math.ceil(r / 1000);
+    $('timer').textContent = st.phase === 'countdown' ? t + 's' : st.phase === 'w-play' ? Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : '';
+    if (['countdown', 'w-play'].includes(st.phase) && r > 0) raf = requestAnimationFrame(timerLoop);
+  }
+
+  // ======================= beheer =======================
+  function loadAdmin() {
+    api('/api/admin/data').then(d => {
+      if (!dirtyQ) { qs = d.questions; renderQEdits(); }
+      if (!dirtyE) { tl = d.timeline; renderEEdits(); }
+      if (!dirtyW) { wcfg = d.words; renderWEdit(); }
+      if (document.activeElement !== $('thList')) $('thList').value = (d.themes && d.themes.themes || []).join('\n');
+      $('apiInfo').textContent = d.apiConfigured ? 'Voice-over: Claude API is ingesteld.' : 'Voice-over: geen ANTHROPIC_API_KEY op de server; zet die in Render bij Environment.';
+      loadMsgs();
+      settings = d.settings; renderSettings();
+    }).catch(e => alert('Laden mislukt: ' + e.message));
+  }
+  window.addEventListener('beforeunload', e => { if (dirtyQ || dirtyE || dirtyW) { e.preventDefault(); e.returnValue = ''; } });
+
+  function upload(file, onProgress) {
+    return new Promise((resolve, reject) => {
+      const fd = new FormData(); fd.append('file', file);
+      const x = new XMLHttpRequest();
+      x.open('POST', '/api/admin/upload');
+      x.setRequestHeader('x-admin-password', PW);
+      x.upload.onprogress = e => e.lengthComputable && onProgress(Math.round(e.loaded / e.total * 100));
+      x.onload = () => { try { const d = JSON.parse(x.responseText); x.status < 300 ? resolve(d) : reject(new Error(d.error)); } catch (e) { reject(e); } };
+      x.onerror = () => reject(new Error('netwerkfout'));
+      x.send(fd);
+    });
+  }
+  const mediaPreview = (m, empty) => !m || !m.file ? `<span>${empty}</span>` : m.type === 'video'
+    ? `<video src="/media/${esc(m.file)}" muted controls></video>` : `<img src="/media/${esc(m.file)}">`;
+
+  // ----- vragen ronde 1 -----
+  function markQ() { dirtyQ = true; $('saveMsg').textContent = 'Niet opgeslagen wijzigingen'; }
+  function renderQEdits() {
+    const box = $('qedits');
+    box.innerHTML = qs.map((q, i) => {
+      const stm = q.type === 'statements';
+      const nTrue = (q.truths || []).filter(Boolean).length;
+      const body = stm
+        ? `<div style="margin-bottom:8px"><span class="lbl">Onderwerp</span><input type="text" value="${esc(q.topic || '')}" data-topic="${i}" maxlength="160" placeholder="Bijv. Herstelgericht werken"></div>
+           ${q.answers.map((a, j) => `<div class="ansrow" style="grid-template-columns:auto 1fr auto"><label>${LETTERS[j]}</label>
+             <input type="text" value="${esc(a)}" data-a="${i}-${j}" placeholder="Stelling ${LETTERS[j]}" maxlength="120">
+             <label style="font-weight:600;white-space:nowrap"><input type="checkbox" data-tr="${i}-${j}" ${q.truths && q.truths[j] ? 'checked' : ''}> waar</label></div>`).join('')}
+           <div class="${nTrue === 0 || nTrue === 4 || nTrue === 3 ? 'warn' : 'muted'}">${nTrue} van 4 stellingen waar.${nTrue >= 3 ? ' Let op: dan loont het om alles aan te vinken.' : nTrue === 0 ? ' Let op: dan scoort niemand iets.' : ''}</div>`
+        : `${q.answers.map((a, j) => `<div class="ansrow"><label>${LETTERS[j]}</label>
+             <input type="radio" name="c${i}" value="${j}" ${q.correct === j ? 'checked' : ''} title="Goede antwoord">
+             <input type="text" value="${esc(a)}" data-a="${i}-${j}" placeholder="Antwoord ${LETTERS[j]}" maxlength="120"></div>`).join('')}
+           <div class="muted">Het rondje = het goede antwoord.</div>`;
+      return `<div class="card"><div class="qnumh">Vraag ${i + 1}
+          <select data-type="${i}" style="width:auto;padding:5px 8px"><option value="choice" ${stm ? '' : 'selected'}>Eén goed antwoord (ABCD)</option><option value="statements" ${stm ? 'selected' : ''}>Stellingen (meerdere waar)</option></select></div>
+        <div class="qedit">
+        <div><div class="thumb" style="width:100%">${mediaPreview(q.media, stm ? 'Optioneel: foto/video' : 'Nog geen foto/video')}</div>
+          <input type="file" accept="image/*,video/*" data-f="${i}" style="margin-top:8px;width:100%"><div class="muted" data-up="${i}"></div>
+          ${q.media ? `<button data-qrm="${i}" style="margin-top:6px">Foto/video weg</button>` : ''}</div>
+        <div>${body}</div>
+        <div class="stack" style="gap:6px">
+          <button data-mv="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button data-mv="${i}" data-d="1" ${i === qs.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="danger" data-del="${i}">✕</button></div>
+      </div></div>`;
+    }).join('') || '<div class="card muted">Nog geen vragen. Klik op “Vraag toevoegen”.</div>';
+    box.querySelectorAll('[data-type]').forEach(sel => sel.addEventListener('change', () => {
+      const q = qs[+sel.dataset.type]; q.type = sel.value; q.truths = q.truths || [false, false, false, false]; q.topic = q.topic || ''; markQ(); renderQEdits();
+    }));
+    box.querySelectorAll('[data-topic]').forEach(inp => inp.addEventListener('input', () => { qs[+inp.dataset.topic].topic = inp.value; markQ(); }));
+    box.querySelectorAll('[data-tr]').forEach(cb => cb.addEventListener('change', () => {
+      const [i, j] = cb.dataset.tr.split('-').map(Number); qs[i].truths = qs[i].truths || [false, false, false, false]; qs[i].truths[j] = cb.checked; markQ(); renderQEdits();
+    }));
+    box.querySelectorAll('[data-qrm]').forEach(b => b.addEventListener('click', () => { qs[+b.dataset.qrm].media = null; markQ(); renderQEdits(); }));
+    box.querySelectorAll('[data-a]').forEach(inp => inp.addEventListener('input', () => { const [i, j] = inp.dataset.a.split('-').map(Number); qs[i].answers[j] = inp.value; markQ(); }));
+    box.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => { qs[+r.name.slice(1)].correct = +r.value; markQ(); }));
+    box.querySelectorAll('[data-f]').forEach(f => f.addEventListener('change', () => {
+      const i = +f.dataset.f, info = box.querySelector(`[data-up="${i}"]`);
+      upload(f.files[0], p => info.textContent = 'Uploaden… ' + p + '%')
+        .then(d => { qs[i].media = { file: d.file, type: d.type === 'video' ? 'video' : 'image' }; markQ(); renderQEdits(); })
+        .catch(e => info.textContent = 'Mislukt: ' + e.message);
+    }));
+    box.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.mv, j = i + +b.dataset.d; [qs[i], qs[j]] = [qs[j], qs[i]]; markQ(); renderQEdits(); }));
+    box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { if (!confirm('Vraag ' + (+b.dataset.del + 1) + ' verwijderen?')) return; qs.splice(+b.dataset.del, 1); markQ(); renderQEdits(); }));
+  }
+  $('addQ').addEventListener('click', () => { qs.push({ id: uid(), type: 'choice', topic: '', media: null, answers: ['', '', '', ''], correct: 0, truths: [false, false, false, false] }); markQ(); renderQEdits(); window.scrollTo(0, document.body.scrollHeight); });
+  $('saveQ').addEventListener('click', () => {
+    const bad = qs.findIndex(q => (q.type === 'statements' ? !(q.topic || '').trim() : !q.media) || q.answers.some(a => !a.trim()));
+    if (bad >= 0 && !confirm(`Vraag ${bad + 1} is nog niet compleet. Toch opslaan?`)) return;
+    api('/api/admin/questions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(qs) })
+      .then(d => { qs = d.questions; dirtyQ = false; $('saveMsg').textContent = 'Opgeslagen ✓'; renderQEdits(); })
+      .catch(e => $('saveMsg').textContent = 'Opslaan mislukt: ' + e.message);
+  });
+
+  // ----- tijdlijn ronde 2 -----
+  function markE() { dirtyE = true; $('saveEMsg').textContent = 'Niet opgeslagen wijzigingen'; checkYears(); }
+  function startTeam() { return (settings && settings.tlStartTeam) || 'rood'; }
+  function checkYears() {
+    const ry = +$('tlRefYear').value;
+    const seen = {};
+    tl.events.forEach((e, i) => { (seen[e.year] = seen[e.year] || []).push(i); });
+    tl.events.forEach((e, i) => {
+      const w = document.querySelector(`[data-warn="${i}"]`); if (!w) return;
+      const msgs = [];
+      if (!e.title.trim()) msgs.push('titel ontbreekt');
+      if (+e.year === ry) msgs.push('zelfde jaar als het referentiejaar');
+      if (seen[e.year].length > 1) msgs.push('zelfde jaar als gebeurtenis ' + seen[e.year].filter(j => j !== i).map(j => j + 1).join(', '));
+      w.textContent = msgs.length ? '⚠️ ' + msgs.join(' · ') : '';
+    });
+  }
+  function renderEEdits() {
+    $('tlRefYear').value = tl.referenceYear; $('tlRefLabel').value = tl.referenceLabel;
+    const box = $('tledits'), s0 = startTeam();
+    box.innerHTML = tl.events.map((e, i) => {
+      const team = i % 2 === 0 ? s0 : other(s0);
+      const a = e.archive || {};
+      return `<div class="card"><div class="qnumh">Gebeurtenis ${i + 1} <span class="tm ${team}">${TEAM(team)}</span><span class="warn" data-warn="${i}"></span></div>
+        <div class="qedit">
+          <div><div class="thumb" style="width:100%">${mediaPreview(e.media, 'Optioneel: foto/video')}</div>
+            <input type="file" accept="image/*,video/*" data-ef="${i}" style="margin-top:8px;width:100%"><div class="muted" data-eup="${i}"></div>
+            ${e.media ? `<button data-erm="${i}" style="margin-top:6px">Foto/video weg</button>` : ''}</div>
+          <div>
+            <div class="two"><div><span class="lbl">Gebeurtenis</span><input type="text" data-et="${i}" value="${esc(e.title)}" maxlength="140" placeholder="Bijv. Opening van ..."></div>
+              <div><span class="lbl">Jaartal</span><input type="number" data-ey="${i}" value="${e.year}"></div></div>
+            <details ${e.archive ? 'open' : ''}><summary>📜 Archivaris (optioneel)</summary>
+              <div style="display:grid;gap:8px;margin-top:8px">
+                <div><span class="lbl">Naam / rol</span><input type="text" data-an="${i}" value="${esc(a.name || '')}" maxlength="80" placeholder="Bijv. Anneke, verpleegkundige sinds 1998"></div>
+                <div><span class="lbl">Verhaal</span><textarea data-ax="${i}" maxlength="1200" placeholder="Kort verhaal dat op het scherm komt">${esc(a.text || '')}</textarea></div>
+                <div class="row"><div class="thumb" style="width:140px">${mediaPreview(a.file ? { file: a.file, type: a.type } : null, 'geen fragment')}</div>
+                  <div><input type="file" accept="image/*,video/*" data-af="${i}"><div class="muted" data-aup="${i}"></div>
+                  ${a.file ? `<button data-arm="${i}" style="margin-top:6px">Fragment weg</button>` : ''}</div></div>
+              </div></details>
+          </div>
+          <div class="stack" style="gap:6px">
+            <button data-emv="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button data-emv="${i}" data-d="1" ${i === tl.events.length - 1 ? 'disabled' : ''}>↓</button>
+            <button class="danger" data-edel="${i}">✕</button></div>
+        </div></div>`;
+    }).join('') || '<div class="card muted">Nog geen gebeurtenissen. Klik op “Gebeurtenis toevoegen”.</div>';
+
+    const ensureArch = i => (tl.events[i].archive = tl.events[i].archive || { name: '', text: '', file: null, type: null });
+    box.querySelectorAll('[data-et]').forEach(x => x.addEventListener('input', () => { tl.events[+x.dataset.et].title = x.value; markE(); }));
+    box.querySelectorAll('[data-ey]').forEach(x => x.addEventListener('input', () => { tl.events[+x.dataset.ey].year = Math.round(+x.value); markE(); }));
+    box.querySelectorAll('[data-an]').forEach(x => x.addEventListener('input', () => { ensureArch(+x.dataset.an).name = x.value; markE(); }));
+    box.querySelectorAll('[data-ax]').forEach(x => x.addEventListener('input', () => { ensureArch(+x.dataset.ax).text = x.value; markE(); }));
+    box.querySelectorAll('[data-ef]').forEach(f => f.addEventListener('change', () => {
+      const i = +f.dataset.ef, info = box.querySelector(`[data-eup="${i}"]`);
+      upload(f.files[0], p => info.textContent = 'Uploaden… ' + p + '%')
+        .then(d => { tl.events[i].media = { file: d.file, type: d.type === 'video' ? 'video' : 'image' }; markE(); renderEEdits(); })
+        .catch(e => info.textContent = 'Mislukt: ' + e.message);
+    }));
+    box.querySelectorAll('[data-af]').forEach(f => f.addEventListener('change', () => {
+      const i = +f.dataset.af, info = box.querySelector(`[data-aup="${i}"]`);
+      upload(f.files[0], p => info.textContent = 'Uploaden… ' + p + '%')
+        .then(d => { const a = ensureArch(i); a.file = d.file; a.type = d.type === 'video' ? 'video' : 'image'; markE(); renderEEdits(); })
+        .catch(e => info.textContent = 'Mislukt: ' + e.message);
+    }));
+    box.querySelectorAll('[data-erm]').forEach(b => b.addEventListener('click', () => { tl.events[+b.dataset.erm].media = null; markE(); renderEEdits(); }));
+    box.querySelectorAll('[data-arm]').forEach(b => b.addEventListener('click', () => { const a = ensureArch(+b.dataset.arm); a.file = null; a.type = null; markE(); renderEEdits(); }));
+    box.querySelectorAll('[data-emv]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.emv, j = i + +b.dataset.d; [tl.events[i], tl.events[j]] = [tl.events[j], tl.events[i]]; markE(); renderEEdits(); }));
+    box.querySelectorAll('[data-edel]').forEach(b => b.addEventListener('click', () => { if (!confirm('Gebeurtenis ' + (+b.dataset.edel + 1) + ' verwijderen?')) return; tl.events.splice(+b.dataset.edel, 1); markE(); renderEEdits(); }));
+    checkYears();
+  }
+  $('tlRefYear').addEventListener('input', markE);
+  $('tlRefLabel').addEventListener('input', markE);
+  $('addE').addEventListener('click', () => { tl.events.push({ id: uid(), title: '', year: +$('tlRefYear').value || 2011, media: null, archive: null }); markE(); renderEEdits(); window.scrollTo(0, document.body.scrollHeight); });
+  $('saveE').addEventListener('click', () => {
+    const warns = [...document.querySelectorAll('[data-warn]')].filter(w => w.textContent);
+    if (warns.length && !confirm(`${warns.length} gebeurtenis(sen) hebben een waarschuwing (zelfde jaar of geen titel). Toch opslaan?`)) return;
+    const body = { referenceYear: +$('tlRefYear').value, referenceLabel: $('tlRefLabel').value, events: tl.events };
+    api('/api/admin/timeline', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(d => { tl = d.timeline; dirtyE = false; $('saveEMsg').textContent = 'Opgeslagen ✓'; renderEEdits(); })
+      .catch(e => $('saveEMsg').textContent = 'Opslaan mislukt: ' + e.message);
+  });
+
+  // ----- voice-over -----
+  let vo = { summary: null, info: {}, msgCount: 0 }, msgs = [], apiOk = false, model = '', msgTimer = null;
+  const fmtTime = t => new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  function renderVo() {
+    const i = vo.info || {}, s = vo.summary;
+    $('cMsg').textContent = vo.msgCount;
+    $('msgN').textContent = vo.msgCount;
+    let status = `${vo.msgCount} boodschappen binnen.`;
+    if (!apiOk) status += ' ⚠️ Er is geen ANTHROPIC_API_KEY ingesteld op de server: schrijven werkt pas als die er is.';
+    if (i.busy) status = '⏳ De voice-over wordt geschreven… (duurt meestal 10 tot 40 seconden)';
+    if (i.error) status += ' ' + i.error;
+    if (s && i.newSince) status += ` Er zijn ${i.newSince} nieuwe boodschappen sinds de laatste versie.`;
+    $('voStatus').innerHTML = esc(status).replace('⚠️', '<span class="warn">⚠️') + (!apiOk ? '</span>' : '');
+    $('voGen').disabled = !!i.busy || !vo.msgCount;
+    $('voGen').textContent = i.busy ? '⏳ Bezig…' : s ? '↻ Opnieuw schrijven' : '✍️ Schrijf voice-over';
+    $('voRead').disabled = $('voCopy').disabled = !s;
+    $('voText').textContent = s ? s.text : 'Nog geen voice-over geschreven. Dit gebeurt automatisch zodra ronde 1 start, of met de knop hierboven.';
+    $('voText').classList.toggle('muted', !s);
+    $('voMeta').textContent = s ? `Geschreven om ${fmtTime(s.at)} op basis van ${s.count} boodschappen · ${s.text.split(/\s+/).length} woorden · ca. ${Math.round(s.text.split(/\s+/).length / 2.3)} seconden voorlezen` : '';
+    $('voClosing').textContent = s && s.closing ? s.closing : '— nog geen slotzin —';
+    // leesmodus: thema's die 'erin zitten' goud markeren, zodat je weet wanneer je moet onthullen
+    let html = s ? esc(s.text) : '';
+    const inText = st && st.thFull ? st.thFull.inText : [];
+    for (const t of inText) html = html.replace(themeRegex(t), '<mark style="background:none;color:#ffd34d;font-weight:800;border-bottom:3px solid #ffd34d">$1</mark>');
+    if (s && s.closing) html += `\n\n<span style="color:#9aa1ae;font-size:.6em;letter-spacing:.15em">SLOTZIN · DE ZAAL LEEST MEE</span>\n<b>${esc(s.closing)}</b>`;
+    $('readText').innerHTML = html;
+    if (s && s.edited) $('voMeta').textContent += ' · handmatig aangepast';
+  }
+  $('voEditBtn').addEventListener('click', () => {
+    $('voEditText').value = vo.summary ? vo.summary.text : '';
+    $('voEditClosing').value = vo.summary ? vo.summary.closing || '' : '';
+    $('voEdit').style.display = ''; $('voEditBtn').style.display = 'none';
+  });
+  $('voEditCancel').addEventListener('click', () => { $('voEdit').style.display = 'none'; $('voEditBtn').style.display = ''; });
+  $('voEditSave').addEventListener('click', () => {
+    api('/api/admin/summary', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: $('voEditText').value, closing: $('voEditClosing').value }) })
+      .then(d => { vo.summary = d.summary; $('voEdit').style.display = 'none'; $('voEditBtn').style.display = ''; renderVo(); })
+      .catch(e => alert('Opslaan mislukt: ' + e.message));
+  });
+  function renderMsgs() {
+    $('msgList').innerHTML = msgs.slice().reverse().map(m => `<li style="align-items:flex-start;cursor:default">
+      <span class="t" style="font-size:14px;white-space:pre-wrap">${esc(m.text)}</span>
+      <span class="s">${fmtTime(m.at)}</span><button data-mdel="${m.id}" title="Verwijderen" style="padding:4px 9px">✕</button></li>`).join('') || '<li class="muted">Nog geen boodschappen.</li>';
+    $('msgList').querySelectorAll('[data-mdel]').forEach(b => b.addEventListener('click', () => {
+      if (!confirm('Deze boodschap verwijderen?')) return;
+      api('/api/admin/messages/' + b.dataset.mdel, { method: 'DELETE' }).then(loadMsgs);
+    }));
+  }
+  function loadMsgs() {
+    return api('/api/admin/messages').then(d => {
+      msgs = d.messages; apiOk = d.apiConfigured; model = d.model;
+      vo = { summary: d.summary, info: d.info, msgCount: d.messages.length };
+      renderVo(); renderMsgs();
+    }).catch(() => {});
+  }
+  socket.on('summary', d => { vo = d; renderVo(); if (msgs.length !== d.msgCount) loadMsgs(); });
+  socket.on('msgcount', d => {
+    vo.msgCount = d.msgCount; vo.info = d.info || vo.info; renderVo();
+    clearTimeout(msgTimer); msgTimer = setTimeout(loadMsgs, 1500); // lijst niet bij elke binnenkomer herladen
+  });
+  $('voGen').addEventListener('click', () => {
+    if (vo.summary && !confirm('De huidige tekst wordt vervangen door een nieuwe versie. Doorgaan?')) return;
+    vo.info = Object.assign({}, vo.info, { busy: true, error: null }); renderVo();
+    api('/api/admin/summary', { method: 'POST' }).catch(e => { vo.info = { busy: false, error: e.message }; renderVo(); });
+  });
+  $('voCopy').addEventListener('click', () => {
+    navigator.clipboard.writeText(vo.summary.text).then(() => { $('voCopy').textContent = 'Gekopieerd ✓'; setTimeout(() => $('voCopy').textContent = 'Kopieer tekst', 1500); })
+      .catch(() => alert('Kopiëren lukte niet. Selecteer de tekst handmatig.'));
+  });
+  let readSize = 34;
+  $('voRead').addEventListener('click', () => { $('readMode').style.display = 'block'; });
+  $('readClose').addEventListener('click', () => { $('readMode').style.display = 'none'; });
+  $('readPlus').addEventListener('click', () => { readSize = Math.min(80, readSize + 4); $('readText').style.fontSize = readSize + 'px'; });
+  $('readMinus').addEventListener('click', () => { readSize = Math.max(18, readSize - 4); $('readText').style.fontSize = readSize + 'px'; });
+  $('thSave').addEventListener('click', () => {
+    const themes = $('thList').value.split('\n').map(x => x.trim()).filter(Boolean);
+    api('/api/admin/themes', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ themes }) })
+      .then(d => { $('thList').value = d.themes.themes.join('\n'); $('thMsg').textContent = 'Opgeslagen ✓'; })
+      .catch(e => $('thMsg').textContent = 'Mislukt: ' + e.message);
+  });
+  $('msgClear').addEventListener('click', () => {
+    if (!confirm('ALLE boodschappen én de voice-over wissen? Dit kan niet ongedaan worden. (Gebruik dit na de generale repetitie.)')) return;
+    api('/api/admin/messages', { method: 'DELETE' }).then(loadMsgs);
+  });
+
+  // ----- woorden ronde 3 -----
+  const wordLines = () => $('wList').value.split('\n').map(x => x.trim()).filter(Boolean);
+  function wCountInfo() {
+    const ws = wordLines(), mins = +$('wDur').value || 5;
+    const need = Math.ceil(mins * 60 / 8); // ruim: één woord per 8 seconden
+    const dup = ws.filter((x, i) => ws.findIndex(y => y.toLowerCase() === x.toLowerCase()) !== i);
+    $('wCount').innerHTML = `${ws.length} woorden.` +
+      (ws.length < need ? ` <span class="warn">Te weinig voor ${mins} minuten bij hoog tempo, mik op minstens ${need}.</span>` : '') +
+      (dup.length ? ` <span class="warn">Dubbel: ${dup.map(esc).join(', ')}</span>` : '');
+  }
+  function renderWEdit() {
+    $('wDur').value = (wcfg.durationSeconds || 300) / 60;
+    $('wList').value = (wcfg.words || []).join('\n');
+    $('wVidInfo').innerHTML = wcfg.finalVideo ? `Ingesteld: <a href="/media/${esc(wcfg.finalVideo.file)}" target="_blank">bekijken</a>` : 'Nog geen slotvideo.';
+    wCountInfo();
+  }
+  function markW() { dirtyW = true; $('saveWMsg').textContent = 'Niet opgeslagen wijzigingen'; wCountInfo(); }
+  $('wList').addEventListener('input', markW);
+  $('wDur').addEventListener('input', markW);
+  function saveWords() {
+    const body = { durationSeconds: Math.round((+$('wDur').value || 5) * 60), words: wordLines(), finalVideo: wcfg.finalVideo };
+    return api('/api/admin/words', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(d => { wcfg = d.words; dirtyW = false; $('saveWMsg').textContent = 'Opgeslagen ✓'; renderWEdit(); })
+      .catch(e => $('saveWMsg').textContent = 'Opslaan mislukt: ' + e.message);
+  }
+  $('saveW').addEventListener('click', saveWords);
+  $('wVidFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    upload(f, p => $('wVidInfo').textContent = 'Uploaden… ' + p + '%')
+      .then(d => { wcfg.finalVideo = { file: d.file, type: 'video' }; return saveWords(); })
+      .catch(err => $('wVidInfo').textContent = 'Mislukt: ' + err.message);
+  });
+  $('wVidClear').addEventListener('click', () => { wcfg.finalVideo = null; saveWords(); });
+  $('printW').addEventListener('click', () => {
+    const ws = wordLines();
+    if (!ws.length) return alert('Nog geen woorden.');
+    const w = window.open('', '_blank');
+    if (!w) return alert('Pop-up geblokkeerd. Sta pop-ups toe voor deze pagina.');
+    w.document.write(`<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Vellen ronde 3</title>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap">
+      <style>@page{size:A4 landscape;margin:0} body{margin:0;font-family:'Permanent Marker','Marker Felt','Segoe Print','Bradley Hand',system-ui,sans-serif;font-weight:700}
+      .p{width:297mm;height:210mm;display:flex;align-items:center;justify-content:center;page-break-after:always;position:relative;text-transform:uppercase;text-align:center;padding:0 15mm;box-sizing:border-box}
+      .p span{font-size:var(--fs);line-height:1.05;word-break:keep-all;overflow-wrap:normal} .n{position:absolute;right:10mm;bottom:8mm;font:12pt system-ui;color:#999}</style></head><body>
+      ${ws.map((x, i) => {
+        // grootte zo kiezen dat het langste woord (van een meerwoordige term) op één regel past: ~700pt breed
+        const longest = Math.max(...x.split(/\s+/).map(p => p.length));
+        const fs = Math.max(40, Math.min(150, Math.floor(700 / (longest * 0.82))));
+        return `<div class="p" style="--fs:${fs}pt"><span>${esc(x)}</span><div class="n">${i + 1}</div></div>`;
+      }).join('')}
+      <script>document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`);
+    w.document.close();
+  });
+
+  // ----- instellingen -----
+  function renderSettings() {
+    $('setTitle').value = settings.title || '';
+    $('setSecs').value = settings.countdownSeconds;
+    $('setMin').value = settings.minVotes;
+    $('setUrl').value = settings.publicUrl || '';
+    $('setStart').value = settings.tlStartTeam || 'rood';
+    $('setQuestion').value = settings.messageQuestion || '';
+    $('setAsk').checked = settings.askMessage !== false;
+    $('setSkip').checked = settings.allowSkip !== false;
+    $('setYear').value = settings.futureYear || 2056;
+    $('musicInfo').innerHTML = settings.music ? `Huidig: <a href="/media/${esc(settings.music)}" target="_blank">beluisteren</a>` : 'Geen muziek ingesteld (scherm tikt).';
+  }
+  function saveSettings(extra) {
+    const body = Object.assign({ title: $('setTitle').value, countdownSeconds: +$('setSecs').value, minVotes: +$('setMin').value, publicUrl: $('setUrl').value, tlStartTeam: $('setStart').value,
+      messageQuestion: $('setQuestion').value, askMessage: $('setAsk').checked, allowSkip: $('setSkip').checked, futureYear: +$('setYear').value }, extra || {});
+    return api('/api/admin/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(d => { settings = d.settings; renderSettings(); if (!dirtyE) renderEEdits(); $('setMsg').textContent = 'Opgeslagen ✓'; })
+      .catch(e => $('setMsg').textContent = 'Mislukt: ' + e.message);
+  }
+  $('saveSet').addEventListener('click', () => saveSettings());
+  $('demoBtn').addEventListener('click', () => {
+    if (!confirm('Demo-inhoud laden? Alle huidige vragen, gebeurtenissen, woorden, thema\'s, boodschappen en scores worden overschreven.')) return;
+    $('demoMsg').textContent = 'Bezig…';
+    api('/api/admin/demo', { method: 'POST' })
+      .then(() => { dirtyQ = dirtyE = dirtyW = false; $('demoMsg').textContent = 'Demo geladen ✓'; loadAdmin(); })
+      .catch(e => $('demoMsg').textContent = e.message);
+  });
+  $('musicFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    upload(f, p => $('musicInfo').textContent = 'Uploaden… ' + p + '%').then(d => saveSettings({ music: d.file })).catch(err => $('musicInfo').textContent = 'Mislukt: ' + err.message);
+  });
+  $('musicClear').addEventListener('click', () => saveSettings({ music: null }));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Render Blueprint: in Render kies je "New → Blueprint" en selecteer je deze repo.
+# Render vraagt dan zelf om de geheime waarden (wachtwoord en API-sleutel).
+services:
+  - type: web
+    name: podiumquiz
+    runtime: node
+    plan: starter          # gratis valt in slaap en houdt 300 verbindingen niet goed vast
+    numInstances: 1        # spelstatus staat in het geheugen: altijd één instance
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    disk:
+      name: podiumquiz-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_PASSWORD
+        sync: false        # Render vraagt hierom bij het aanmaken
+      - key: COMMISSARIS_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

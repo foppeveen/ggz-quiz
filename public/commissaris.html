@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commissaris</title>
+<style>
+  :root { --rood:#e5383b; --groen:#1fa463; --gold:#ffd34d; --bg:#f3f4f7; --card:#fff; --txt:#16181d; --muted:#6b7280; --line:#e3e5ea; --acc:#2856d8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1116; --card:#191c23; --txt:#eef0f4; --muted:#9aa1ae; --line:#2a2e38; --acc:#6d93ff; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; border:2px solid var(--line); background:var(--card); border-radius:12px; padding:12px 14px; font-weight:700; }
+  button:disabled { opacity:.35; cursor:default; }
+  button.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.danger { color:#d33; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:18px; margin:0; }
+  header .st { margin-left:auto; font-size:13px; color:var(--muted); }
+  main { padding:14px; max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 10px; }
+  .step { display:flex; align-items:center; gap:8px; }
+  .step .n { width:28px; height:28px; border-radius:50%; background:var(--bg); display:grid; place-items:center; font-weight:900; font-size:14px; }
+  .step.done .n { background:var(--groen); color:#fff; }
+  .step.active .n { background:var(--acc); color:#fff; }
+  .slots { display:grid; gap:8px; margin-top:10px; }
+  .slots button { display:flex; gap:12px; align-items:center; text-align:left; }
+  .slots button .num { flex:0 0 36px; height:36px; border-radius:9px; background:var(--bg); display:grid; place-items:center; font-weight:900; }
+  .slots button small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
+  .slots button.sel.rood { background:var(--rood); border-color:var(--rood); color:#fff; }
+  .slots button.sel.groen { background:var(--groen); border-color:var(--groen); color:#fff; }
+  .slots button.sel small { color:rgba(255,255,255,.85); }
+  .slots button.sel .num { background:rgba(0,0,0,.2); }
+  .slots button.ok { outline:3px dashed var(--gold); outline-offset:2px; }
+  .slots button.sel:disabled, .slots button.ok:disabled { opacity:1; }
+  .pts .b { font-size:13px; font-weight:700; opacity:.9; min-height:18px; }
+  .ev .t { font-size:22px; font-weight:800; line-height:1.25; }
+  .ev .meta { color:var(--muted); font-size:14px; margin-top:4px; }
+  .tm { color:#fff; border-radius:7px; padding:2px 9px; font-weight:800; }
+  .tm.rood { background:var(--rood); } .tm.groen { background:var(--groen); }
+  .spiek { margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(255,211,77,.18); font-size:14px; }
+  .spiek b { font-size:16px; }
+  .wait { padding:12px; border-radius:10px; background:var(--bg); color:var(--muted); text-align:center; font-weight:600; }
+  .pts { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+  .pts div { border-radius:12px; padding:12px; color:#fff; text-align:center; font-weight:800; }
+  .pts .v { font-size:34px; font-weight:900; }
+  .scorebox { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .scorebox > div { border-radius:12px; padding:12px; color:#fff; text-align:center; font-weight:800; }
+  .scorebox .n { font-size:38px; font-weight:900; line-height:1.1; }
+  .scorebox button { background:rgba(0,0,0,.22); color:#fff; border-color:transparent; min-width:52px; padding:8px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .podbtn { flex:1; padding:16px; }
+  .podbtn.on.rood { background:var(--rood); color:#fff; border-color:var(--rood); }
+  .podbtn.on.groen { background:var(--groen); color:#fff; border-color:var(--groen); }
+  .muted { color:var(--muted); font-size:14px; }
+  #login { position:fixed; inset:0; display:grid; place-items:center; background:var(--bg); z-index:50; }
+  #login .card { width:320px; display:grid; gap:10px; }
+  input[type=password] { width:100%; padding:11px; border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+</style>
+</head>
+<body>
+<div id="login"><form class="card" id="loginForm">
+  <h2 style="margin:0">Commissaris</h2>
+  <input type="password" id="pw" placeholder="Wachtwoord" autocomplete="current-password" autofocus>
+  <button class="pri">Inloggen</button>
+  <div class="muted" id="loginErr"></div>
+</form></div>
+
+<header><h1>Commissaris</h1><span class="st" id="st"></span></header>
+<main id="main"></main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function () {
+  const LETTERS = ['A','B','C','D'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TEAM = t => t === 'rood' ? 'ROOD' : 'GROEN';
+  const other = t => t === 'rood' ? 'groen' : 'rood';
+  let PW = null; try { PW = sessionStorage.getItem('pq-cpw'); } catch {}
+  let st = null;
+
+  const socket = io({ transports: ['websocket', 'polling'] });
+  function auth(pw) {
+    socket.emit('commissaris:auth', pw, res => {
+      if (res && res.ok) { PW = pw; try { sessionStorage.setItem('pq-cpw', pw); } catch {} $('login').style.display = 'none'; }
+      else { $('loginErr').textContent = 'Onjuist wachtwoord'; $('login').style.display = ''; }
+    });
+  }
+  $('loginForm').addEventListener('submit', e => { e.preventDefault(); auth($('pw').value); });
+  socket.on('connect', () => { $('st').textContent = 'verbonden'; if (PW) auth(PW); });
+  socket.on('disconnect', () => { $('st').textContent = '⚠️ geen verbinding'; });
+  socket.on('state', s => { s.receivedAt = Date.now(); st = s; render(); });
+  socket.on('votes', v => { if (st && v.tlLive) { st.tlLive = v.tlLive; st.voteCount = v.voteCount; const e = $('liveVotes'); if (e) e.textContent = v.voteCount; } });
+
+  const act = a => socket.emit('host:action', a);
+  let lock = false;
+  const guarded = fn => () => { if (lock) return; lock = true; setTimeout(() => lock = false, 400); fn(); };
+
+  function scoreCard() {
+    return `<div class="card"><h2>Stand</h2><div class="scorebox">
+      <div style="background:var(--rood)">ROOD<div class="n">${st.scores.rood}</div><div class="row" style="justify-content:center"><button data-adj="rood" data-d="-1">−1</button><button data-adj="rood" data-d="1">+1</button></div></div>
+      <div style="background:var(--groen)">GROEN<div class="n">${st.scores.groen}</div><div class="row" style="justify-content:center"><button data-adj="groen" data-d="-1">−1</button><button data-adj="groen" data-d="1">+1</button></div></div>
+    </div><div class="muted" style="margin-top:8px">Handmatige correctie, bijvoorbeeld bij een discussie.</div></div>`;
+  }
+
+  function render() {
+    if (!st) return;
+    let html = '';
+    if (st.mode === 'quiz') html = renderQuiz();
+    else if (st.mode === 'words') html = renderWords();
+    else if (st.mode === 'themes') html = renderThemes();
+    else html = renderTimeline();
+    html += scoreCard();
+    $('main').innerHTML = html;
+    $('main').querySelectorAll('[data-adj]').forEach(b => b.addEventListener('click', guarded(() => act({ type: 'adjust', team: b.dataset.adj, delta: +b.dataset.d }))));
+    $('main').querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+      const [t, L] = b.dataset.pick.split(':');
+      if (L === 'none') act({ type: 'stmPicks', team: t, letters: [] });
+      else if (L === 'clear') act({ type: 'stmPicks', team: t, letters: null });
+      else act({ type: 'stmPicks', team: t, toggle: L });
+    }));
+    $('main').querySelectorAll('[data-pod]').forEach(b => b.addEventListener('click', guarded(() => act({ type: 'podium', team: b.dataset.pod }))));
+    $('main').querySelectorAll('[data-place]').forEach(b => b.addEventListener('click', guarded(() => act({ type: 'tlPlace', slot: +b.dataset.place }))));
+    $('main').querySelectorAll('[data-claim]').forEach(b => b.addEventListener('click', guarded(() => act({ type: 'tlClaim', slot: b.dataset.claim === 'pass' ? null : +b.dataset.claim }))));
+    $('main').querySelectorAll('[data-thpick]').forEach(b => b.addEventListener('click', () => {
+      const [t, theme] = b.dataset.thpick.split('|');
+      act({ type: 'thPick', team: t, theme });
+    }));
+    $('main').querySelectorAll('[data-wgot]').forEach(b => b.addEventListener('click', () => act({ type: 'wGot', team: b.dataset.wgot, word: b.dataset.word })));
+    const ws = $('wSkip'); if (ws) ws.addEventListener('click', () => act({ type: 'wSkip', word: ws.dataset.word }));
+    const wu = $('wUndo'); if (wu) wu.addEventListener('click', guarded(() => act({ type: 'wUndo' })));
+    cancelAnimationFrame(wRaf); if (st.mode === 'words' && st.phase === 'w-play') wTick();
+    const sc = $('scoreBtn'); if (sc) sc.addEventListener('click', guarded(() => act({ type: 'tlScore' })));
+    const un = $('undoBtn'); if (un) un.addEventListener('click', () => { if (confirm('Deze gebeurtenis helemaal opnieuw doen? Plaatsing, claim en publieksstemmen worden gewist.')) act({ type: 'tlUndo' }); });
+  }
+
+  // ---------- ronde 1 ----------
+  function renderQuiz() {
+    const q = st.quiz, item = q.list[q.qNumber - 1];
+    if (!item || ['lobby', 'scores'].includes(st.phase)) return `<div class="card"><h2>Ronde 1 · quiz</h2><div class="wait">Wacht op de volgende vraag…</div></div>`;
+    const h = q.history[item.id];
+    if (item.type === 'statements') return renderStm(q, item, h);
+    const on = t => h && h.podium && h.podium[t];
+    return `<div class="card ev"><h2>Ronde 1 · vraag ${q.qNumber} / ${q.qTotal}</h2>
+      <div class="t">Goede antwoord: ${LETTERS[item.correct]} – ${esc(item.answers[item.correct])}</div>
+      <h2 style="margin-top:16px">Welk podiumteam had het goed?</h2>
+      <div class="row"><button class="podbtn rood ${on('rood') ? 'on' : ''}" data-pod="rood">ROOD goed</button>
+      <button class="podbtn groen ${on('groen') ? 'on' : ''}" data-pod="groen">GROEN goed</button></div>
+      <div class="muted" style="margin-top:6px">Nogmaals klikken draait het terug. De publieksbonus gaat automatisch.</div></div>`;
+  }
+
+  function renderStm(q, item, h) {
+    const rows = ['rood', 'groen'].map(t => {
+      const picks = h && h.picks ? h.picks[t] : null;
+      const pts = h && h.podiumPoints ? h.podiumPoints[t] : 0;
+      const btns = LETTERS.map(L => {
+        const on = Array.isArray(picks) && picks.includes(L);
+        return `<button data-pick="${t}:${L}" style="flex:1;font-size:20px;${on ? `background:var(--${t});color:#fff;border-color:var(--${t})` : ''}">${L}</button>`;
+      }).join('');
+      const none = Array.isArray(picks) && !picks.length;
+      return `<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="tm ${t}">${TEAM(t)}</span>
+          <b>${picks === null ? '<span class="muted">nog niet ingevoerd</span>' : `+${pts} ${pts === 1 ? 'punt' : 'punten'}`}</b></div>
+        <div class="row" style="margin-top:6px">${btns}<button data-pick="${t}:none" style="${none ? 'background:var(--txt);color:var(--card)' : ''}">geen</button>
+        ${picks !== null ? `<button data-pick="${t}:clear" title="Invoer wissen">↺</button>` : ''}</div></div>`;
+    }).join('');
+    const revealed = st.phase === 'reveal';
+    const bonus = h && h.revealed && h.stats
+      ? `Publiek boven 0: ROOD ${h.stats.rood.total ? Math.round(h.stats.rood.plus / h.stats.rood.total * 100) : 0}%, GROEN ${h.stats.groen.total ? Math.round(h.stats.groen.plus / h.stats.groen.total * 100) : 0}% → ` + (h.bonus && h.bonus.length ? 'publiekspunt ' + h.bonus.map(TEAM).join(' + ') : 'geen publiekspunt')
+      : '';
+    return `<div class="card ev"><h2>Ronde 1 · vraag ${q.qNumber} / ${q.qTotal} · stellingen</h2>
+      <div class="t">${esc(item.topic || '')}</div>
+      <div class="spiek" style="display:grid;gap:4px">${item.answers.map((a, i) => `<div><b>${LETTERS[i]}</b> ${item.truths[i] ? '✅ WAAR' : '❌ niet waar'} – ${esc(a)}</div>`).join('')}</div>
+      <h2 style="margin-top:16px">Welke letters hield elk team omhoog?</h2>${rows}
+      <div class="muted" style="margin-top:8px">+1 per ware, −1 per onware stelling, minimaal 0. ${revealed ? 'Telt direct mee.' : 'Telt mee zodra de quizmaster onthult; je kunt al invoeren.'} ${bonus}</div></div>`;
+  }
+
+  // ---------- ronde 4 ----------
+  function renderThemes() {
+    const th = st.thFull, ph = st.phase;
+    const open = ['th-pick', 'th-locked'].includes(ph);
+    const team = t => {
+      const p = th.picks[t];
+      const btns = th.themes.map(name => {
+        const on = p.includes(name), full = p.length >= th.maxPicks && !on;
+        const rev = th.revealed.includes(name);
+        return `<button data-thpick="${t}|${esc(name)}" ${!open || full ? 'disabled' : ''}
+          style="padding:12px 6px;font-size:15px;${on ? `background:var(--${t});color:#fff;border-color:var(--${t});opacity:1` : ''}">${rev ? '⭐ ' : ''}${esc(name)}</button>`;
+      }).join('');
+      return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="tm ${t}">${TEAM(t)}</span><b>${p.length} / ${th.maxPicks} gekozen${th.points[t] ? ` · +${th.points[t]} punten` : ''}</b></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">${btns}</div></div>`;
+    };
+    const status = { 'th-pick': 'Tik per team de drie thema\'s aan die ze kiezen.', 'th-locked': 'Keuzes staan op het scherm. Corrigeren kan nog tot het voorlezen begint.',
+      'th-read': 'Voorlezen: de quizmaster onthult de thema\'s. Punten gaan automatisch (+3 per goed thema).', 'th-closing': 'Slotzin: de zaal leest mee.' }[ph] || '';
+    return `<div class="card"><h2>Ronde 4 · thema's</h2><div class="muted">${status}</div></div>` + team('rood') + team('groen');
+  }
+
+  // ---------- ronde 3 ----------
+  let wRaf = null;
+  const mmss = ms => { const t = Math.ceil(Math.max(0, ms) / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  function wTick() {
+    const el = $('wClock'); if (!el || !st.endsAt) return;
+    const r = st.endsAt - (Date.now() + (st.serverNow - st.receivedAt));
+    el.textContent = mmss(r);
+    if (r > 0) wRaf = requestAnimationFrame(wTick);
+  }
+
+  function renderWords() {
+    const w = st.wFull, ph = st.phase, play = ph === 'w-play';
+    const last = w.log.length ? w.log[w.log.length - 1] : null;
+    const status = { 'w-ready': 'Wacht tot de quizmaster de klok start', 'w-paused': `Pauze · nog ${mmss(w.remaining || 0)}`, 'w-end': 'Tijd is om', 'w-collage': 'Collage op het scherm', 'w-video': 'Slotvideo loopt' }[ph] || '';
+    const big = 'width:100%;padding:28px 10px;font-size:26px;font-weight:900;border-radius:16px;color:#fff';
+    return `<div class="card" style="text-align:center">
+        <h2>Ronde 3 · ${w.total - w.left} van ${w.total} woorden gehad</h2>
+        <div style="font-size:${play ? 44 : 22}px;font-weight:900;margin:6px 0;${play ? '' : 'color:var(--muted)'}">${play ? esc(w.word || 'Woorden op!') : status}</div>
+        ${play ? `<div style="font-size:30px;font-weight:900;font-variant-numeric:tabular-nums" id="wClock"></div>` : ''}
+      </div>
+      <div class="card" style="display:grid;gap:12px">
+        <button data-wgot="rood" data-word="${esc(w.word || '')}" style="${big};background:var(--rood);border-color:var(--rood)" ${play && w.word ? '' : 'disabled'}>ROOD raadt het · +1</button>
+        <button data-wgot="groen" data-word="${esc(w.word || '')}" style="${big};background:var(--groen);border-color:var(--groen)" ${play && w.word ? '' : 'disabled'}>GROEN raadt het · +1</button>
+        <button id="wSkip" data-word="${esc(w.word || '')}" style="padding:18px;font-size:18px" ${play && w.word ? '' : 'disabled'}>Overslaan (geen punt)</button>
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <span class="muted">${last ? `Laatste: <b>${esc(last.word)}</b> → ${last.team ? TEAM(last.team) : 'overgeslagen'}` : 'Nog niets gescoord'}</span>
+          <button id="wUndo" class="danger" ${last && ['w-play', 'w-paused', 'w-end'].includes(ph) ? '' : 'disabled'}>↶ Ongedaan</button>
+        </div>
+      </div>
+      <div class="card"><h2>Deze ronde</h2>
+        <div class="pts" style="margin:0"><div style="background:var(--rood)">ROOD<div class="v">${w.tally.rood}</div></div><div style="background:var(--groen)">GROEN<div class="v">${w.tally.groen}</div></div></div>
+        <div class="muted" style="margin-top:6px">${w.tally.skipped} overgeslagen · nog ${w.left} woorden op de lijst</div></div>`;
+  }
+
+  // ---------- ronde 2 ----------
+  function slotList(slots, attr, sel, teamCls, disabledSlot, enabled, correct, extra) {
+    return `<div class="slots">${slots.map((x, i) => `<button data-${attr}="${i}" class="${sel === i ? 'sel ' + teamCls : ''} ${correct === i ? 'ok' : ''}"
+      ${!enabled || i === disabledSlot ? 'disabled' : ''}><span class="num">${i + 1}</span><span>${esc(x.label)}<small>${esc(x.sub)}</small></span></button>`).join('')}${extra || ''}</div>`;
+  }
+
+  function renderTimeline() {
+    const tl = st.tlFull, ev = tl.event, ph = st.phase;
+    if (!ev) {
+      return `<div class="card"><h2>Ronde 2 · tijdlijn</h2><div class="wait">Wacht tot de quizmaster de volgende gebeurtenis toont…</div>
+        <div class="muted" style="margin-top:8px">${tl.items.length - 1} van ${tl.total} gebeurtenissen geplaatst.</div></div>`;
+    }
+    const A = ev.team, B = other(A);
+    const placing = ['tl-event', 'tl-placed', 'tl-claimed'].includes(ph);
+    const claiming = ['tl-placed', 'tl-claimed'].includes(ph);
+    const revealed = ['tl-reveal', 'tl-scored'].includes(ph);
+    const stepCls = (doneCond, activeCond) => 'step ' + (doneCond ? 'done' : activeCond ? 'active' : '');
+
+    let html = `<div class="card ev"><h2>Gebeurtenis ${tl.number} / ${tl.total}</h2>
+      <div class="t">${esc(ev.title)}</div>
+      <div class="meta">Aan de beurt: <span class="tm ${A}">${TEAM(A)}</span> · uitdager: <span class="tm ${B}">${TEAM(B)}</span></div>
+      <div class="spiek">Spiekbriefje: <b>${ev.year}</b> → juiste vak <b>${ev.correctSlot + 1}</b> (${esc(tl.slots[ev.correctSlot].label)})</div>
+      ${ph === 'tl-event' ? `<div class="muted" style="margin-top:8px">Publiek stemt nu: <b id="liveVotes">${st.voteCount}</b> stemmen. Stemmen sluit zodra jij de plaatsing invoert.</div>` : ''}
+    </div>`;
+
+    // stap 1
+    html += `<div class="card"><div class="${stepCls(ev.aSlot !== null, ph === 'tl-event')}"><span class="n">1</span><h2 style="margin:0">Team ${TEAM(A)} plaatst in vak…</h2></div>
+      ${slotList(tl.slots, 'place', ev.aSlot, A, -1, placing, revealed ? ev.correctSlot : null)}
+      ${ev.aSlot !== null && placing ? '<div class="muted" style="margin-top:6px">Verkeerd ingevoerd? Tik het juiste vak aan.</div>' : ''}</div>`;
+
+    // stap 2
+    if (ev.aSlot !== null) {
+      const passSel = ev.claimDone && ev.bSlot === null;
+      const pass = `<button data-claim="pass" class="${passSel ? 'sel ' + B : ''}" ${claiming ? '' : 'disabled'}><span class="num">–</span><span>PAS<small>${TEAM(B)} is het eens met de plaatsing</small></span></button>`;
+      html += `<div class="card"><div class="${stepCls(ev.claimDone, claiming && !ev.claimDone)}"><span class="n">2</span><h2 style="margin:0">Team ${TEAM(B)} claimt een ander vak of past</h2></div>
+        ${slotList(tl.slots, 'claim', ev.bSlot, B, ev.aSlot, claiming, revealed ? ev.correctSlot : null, pass)}</div>`;
+    }
+
+    // stap 3
+    if (ev.claimDone) {
+      let body;
+      if (!revealed) body = `<div class="wait">Wacht tot de quizmaster het publiek en het jaartal onthult…</div>`;
+      else {
+        const p = ev.points || { rood: 0, groen: 0 };
+        const bonus = ev.bonus || [];
+        const fmt = t => `${p[t] > 0 ? '+' : p[t] < 0 ? '−' : ''}${Math.abs(p[t])}<div class="b">${bonus.includes(t) ? '⭐ +1 publieksbonus' : ''}</div>`;
+        const why = [];
+        why.push(ev.aSlot === ev.correctSlot ? `${TEAM(A)} plaatste goed: +1` : `${TEAM(A)} plaatste fout: 0`);
+        if (ev.bSlot === null) why.push(`${TEAM(B)} paste: 0`);
+        else why.push(ev.bSlot === ev.correctSlot ? `${TEAM(B)} claimde terecht: +2` : `${TEAM(B)} claimde onterecht: −1`);
+        if (bonus.length) why.push('Publieksbonus: ' + bonus.map(TEAM).join(' + '));
+        body = `<div class="pts"><div style="background:var(--rood)">ROOD<div class="v">${fmt('rood')}</div></div><div style="background:var(--groen)">GROEN<div class="v">${fmt('groen')}</div></div></div>
+          <div class="muted">${why.join(' · ')}</div>
+          <button class="pri" id="scoreBtn" style="width:100%;margin-top:12px;padding:16px;font-size:18px" ${ph === 'tl-reveal' ? '' : 'disabled'}>${ph === 'tl-scored' ? '✓ Punten toegekend' : 'Punten toekennen'}</button>`;
+      }
+      html += `<div class="card"><div class="${stepCls(ph === 'tl-scored', ph === 'tl-reveal')}"><span class="n">3</span><h2 style="margin:0">Punten</h2></div><div style="margin-top:10px">${body}</div></div>`;
+    }
+
+    html += `<div class="card"><button class="danger" id="undoBtn" style="width:100%">Deze gebeurtenis opnieuw doen</button></div>`;
+    return html;
+  }
+})();
+</script>
+</body>
+</html>
