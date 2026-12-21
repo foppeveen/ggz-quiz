@@ -104,6 +104,7 @@ const game = {
   afterShown: false,  // ronde 1: zijn de slides ná de antwoorden al getoond?
   revealStep: 0,      // ronde 1 (ABCD): 0 = goede antwoord, 1 = lege publieksgrafieken, 2 = echte stemmen
   showScores: false,  // tussenstand als laag over het grote scherm (aan/uit door de quizmaster)
+  showLogo: false,    // algemeen logobeeld over het grote scherm (aan/uit door de quizmaster, in elke ronde)
   shownAns: [false, false, false, false], // ronde 1: welke antwoorden al in beeld zijn (los aan te klikken)
 };
 
@@ -576,6 +577,7 @@ function thReveal(theme) {
 // ======================= stappen =======================
 function nextStep() {
   game.showScores = false; // de grote knop haalt de tussenstand altijd weg
+  game.showLogo = false;   // en het logobeeld
   if (game.mode === 'themes') {
     const order = ['th-pick', 'th-locked', 'th-read', 'th-closing', 'scores'];
     if (['lobby'].includes(game.phase)) game.phase = 'th-pick';
@@ -693,6 +695,7 @@ function handleAction(a, role) {
       saveState();
       break;
     case 'toggleScores': game.showScores = typeof a.show === 'boolean' ? a.show : !game.showScores; break;
+    case 'toggleLogo': game.showLogo = typeof a.show === 'boolean' ? a.show : !game.showLogo; break;
     case 'scores': if (game.phase === 'w-play') wPause(); clearTimeout(game.timer); game.phase = 'scores'; game.endsAt = null; game.archive = false; break;
     case 'lobby': if (game.phase === 'w-play') wPause(); clearTimeout(game.timer); game.phase = 'lobby'; game.endsAt = null; game.archive = false; break;
     case 'adjust':
@@ -876,6 +879,7 @@ function baseState() {
     round: game.round,
     scores: scores(),
     showScores: game.showScores,
+    showLogo: game.showLogo,
     revealStep: game.revealStep,
   };
 }

@@ -141,6 +141,8 @@
   /* bovenbalk verbergen (alleen de quizmaster-bediening in beeld) */
   body.nobar header { display:none; }
   .barHide { position:absolute !important; top:10px; right:12px; z-index:3; padding:6px 12px; font-size:14px; border-radius:10px; background:#fff; color:var(--navy); border:none; }
+  .logoBtn { padding:6px 12px; font-size:14px; white-space:nowrap; }
+  .logoBtn.on { background:var(--geel); border-color:var(--geel); color:var(--navy); }
   .barBtn { display:none; padding:6px 12px; font-size:14px; white-space:nowrap; }
   body.nobar .barBtn { display:inline-block; }
   .phaserow { display:flex; align-items:center; gap:8px; min-height:36px; }
@@ -231,6 +233,7 @@
         </div>
         <div class="phaserow"><span class="phase" id="phase">lobby</span> <b id="qLabel" style="margin-left:8px"></b>
           <span class="sp"></span><span class="warn" id="barWarn"></span>
+          <button id="logoBtn" class="logoBtn" title="Logo op het grote scherm tonen of weghalen (sneltoets L)">🖼 Logo op scherm</button>
           <button id="barBtn" class="barBtn" title="Bovenbalk met beheer (vragen, tijdlijn, instellingen) tonen">⚙ Beheer</button></div>
         <button class="pri" id="nextBtn">Start</button>
         <div class="anstiles" id="ansTiles"></div>
@@ -483,6 +486,7 @@
     try { localStorage.setItem('pq-bar', show ? '1' : '0'); } catch {}
   }
   $('barBtn').addEventListener('click', () => setBar(true));
+  $('logoBtn').addEventListener('click', () => act({ type: 'toggleLogo' }));
   $('barHide').addEventListener('click', () => setBar(false));
   let barPref = '0'; try { barPref = localStorage.getItem('pq-bar') || '0'; } catch {}
 
@@ -529,9 +533,9 @@
     if (e.target.closest('.scorebox > div')) act({ type: 'toggleScores', show: true });
   });
   document.addEventListener('keydown', e => {
-    if (e.code !== 'KeyS' || e.metaKey || e.ctrlKey || !$('tab-spel').classList.contains('on')) return;
+    if (!['KeyS', 'KeyL'].includes(e.code) || e.metaKey || e.ctrlKey || !$('tab-spel').classList.contains('on')) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-    e.preventDefault(); act({ type: 'toggleScores' });
+    e.preventDefault(); act({ type: e.code === 'KeyS' ? 'toggleScores' : 'toggleLogo' });
   });
   document.querySelectorAll('[data-sl]').forEach(b => b.addEventListener('click', () => act({ type: 'slide', dir: +b.dataset.sl })));
   document.addEventListener('keydown', e => {
@@ -703,6 +707,8 @@
     setNextBtn(lbl, nextPreview(s)); $('nextBtn').disabled = dis;
     renderAnsTiles(s);
     $('scoreHide').hidden = !s.showScores;
+    $('logoBtn').classList.toggle('on', !!s.showLogo);
+    $('logoBtn').textContent = s.showLogo ? '🖼 Logo weghalen' : '🖼 Logo op scherm';
     $('sRood').textContent = s.scores.rood; $('sGroen').textContent = s.scores.groen;
     const words = s.mode === 'words', tlm = s.mode === 'timeline', thm = s.mode === 'themes';
     for (const id of ['quizBtns', 'quizCur', 'quizLive', 'podBox']) $(id).style.display = quiz ? '' : 'none';

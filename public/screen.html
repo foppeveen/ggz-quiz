@@ -240,6 +240,11 @@
   .stmsum { flex-wrap:nowrap; }
   .stmsum span { font-family:var(--font-body); font-weight:700; font-size:2.3vh; white-space:nowrap; }
   .ans.correct .tv.t { background:var(--navy); color:var(--geel); }
+  /* logobeeld: ligt boven alles, in elke ronde aan te zetten */
+  .logoov { position:fixed; inset:0; z-index:45; background:var(--navy); display:grid; place-items:center; opacity:0; visibility:hidden; transition:opacity .6s, visibility .6s; }
+  .logoov.on { opacity:1; visibility:visible; }
+  .logoov img { position:relative; height:62vh; max-width:80vw; object-fit:contain; transform:scale(.94); transition:transform .8s cubic-bezier(.2,1.2,.4,1); }
+  .logoov.on img { transform:none; }
   /* tussenstand als laag: verschijnt en verdwijnt zonder dat de vraag eronder verandert */
   .scoreov { position:fixed; inset:0; z-index:40; background:var(--navy); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4vh;
              opacity:0; visibility:hidden; transition:opacity .45s, visibility .45s; }
@@ -349,6 +354,10 @@
     <div style="background:var(--groen)"><span>GROEN</span><i class="sG" style="font-style:normal">0</i></div>
   </div>
 </section>
+<div class="logoov" id="logoov">
+  <div class="friemels" style="--f-size:110vw;--f-opacity:.42"></div>
+  <img src="/brand/logo-wit.webp" alt="Nieuwjaarsfeest · 30 jaar GGZ Friesland">
+</div>
 <div class="scoreov" id="scoreov">
   <div class="friemels" style="--f-size:110vw;--f-opacity:.42"></div>
   <img src="/brand/logo-wit.webp" alt="" style="height:20vh;position:relative">
@@ -419,6 +428,7 @@
     $('nRood').textContent = s.sizes.rood; $('nGroen').textContent = s.sizes.groen;
     if (s.futureYear) futureYear = s.futureYear;
     $('scoreov').classList.toggle('on', !!s.showScores && s.phase !== 'scores' && s.phase !== 'lobby');
+    $('logoov').classList.toggle('on', !!s.showLogo);
     showMsgCount(s.msgCount || 0);
     document.querySelectorAll('.sR').forEach(e => e.textContent = s.scores.rood);
     document.querySelectorAll('.sG').forEach(e => e.textContent = s.scores.groen);
