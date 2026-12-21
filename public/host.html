@@ -138,6 +138,22 @@
   button { font-weight:600; }
   button.pri { box-shadow:0 2px 0 rgba(0,0,0,.12); }
   #nextBtn, .scorebox .n, .timer, .pts .v { font-family:var(--font-display); font-weight:400; }
+  /* bovenbalk verbergen (alleen de quizmaster-bediening in beeld) */
+  body.nobar header { display:none; }
+  .barHide { position:absolute !important; top:10px; right:12px; z-index:3; padding:6px 12px; font-size:14px; border-radius:10px; background:#fff; color:var(--navy); border:none; }
+  .barBtn { display:none; padding:6px 12px; font-size:14px; white-space:nowrap; }
+  body.nobar .barBtn { display:inline-block; }
+  .phaserow { display:flex; align-items:center; gap:8px; min-height:36px; }
+  .phaserow .sp { flex:1; }
+  .phaserow .warn { background:var(--rood); color:#fff; font-size:13px; font-weight:700; padding:6px 10px; border-radius:10px; white-space:nowrap; }
+  .phaserow .warn:empty, body:not(.nobar) .phaserow .warn { display:none; }
+  .modebar .timer:empty { display:none; }
+  header { padding-right:150px; }
+  body.nobar main { padding-top:14px; }
+  /* rondekeuze over de volle breedte */
+  .modebar { display:flex; align-items:center; gap:12px; }
+  .modebar .seg { display:flex; flex:1; }
+  .modebar .seg button { flex:1; white-space:nowrap; }
   #nextBtn { font-size:26px; letter-spacing:.01em; }
   /* vier vakjes: antwoord A/B/C/D los in beeld zetten */
   .anstiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
@@ -181,6 +197,7 @@
 </form></div>
 
 <header>
+  <button id="barHide" class="barHide" title="Bovenbalk verbergen">✕ Balk verbergen</button>
   <div class="friemels"></div>
   <img class="hlogo" src="/brand/logo-wit.webp" alt="">
   <h1 id="hTitle">Quizmaster</h1>
@@ -208,11 +225,13 @@
   <div class="cols">
     <div class="stack">
       <div class="card stack">
-        <div class="row" style="justify-content:space-between">
+        <div class="modebar">
           <div class="seg"><button data-mode="quiz">Ronde 1 · Quiz</button><button data-mode="timeline">Ronde 2 · Tijdlijn</button><button data-mode="words">Ronde 3 · Woorden</button><button data-mode="themes">Ronde 4 · Thema's</button></div>
           <div class="timer" id="timer"></div>
         </div>
-        <div><span class="phase" id="phase">lobby</span> <b id="qLabel" style="margin-left:8px"></b></div>
+        <div class="phaserow"><span class="phase" id="phase">lobby</span> <b id="qLabel" style="margin-left:8px"></b>
+          <span class="sp"></span><span class="warn" id="barWarn"></span>
+          <button id="barBtn" class="barBtn" title="Bovenbalk met beheer (vragen, tijdlijn, instellingen) tonen">⚙ Beheer</button></div>
         <button class="pri" id="nextBtn">Start</button>
         <div class="anstiles" id="ansTiles"></div>
         <div class="row" id="quizBtns">
@@ -457,10 +476,21 @@
     $(id).href = location.origin + p; if (id !== 'lnkComm2') $(id).textContent = location.origin + p;
   }
 
+  // Bovenbalk: standaard verborgen; keuze wordt per browser onthouden
+  function setBar(show) {
+    document.body.classList.toggle('nobar', !show);
+    if (!show) document.querySelector('.tabs button[data-tab="spel"]').click();   // zonder balk altijd het spelscherm
+    try { localStorage.setItem('pq-bar', show ? '1' : '0'); } catch {}
+  }
+  $('barBtn').addEventListener('click', () => setBar(true));
+  $('barHide').addEventListener('click', () => setBar(false));
+  let barPref = '0'; try { barPref = localStorage.getItem('pq-bar') || '0'; } catch {}
+
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
   }));
+  setBar(barPref === '1');
 
   // ---------- verbinding ----------
   const socket = io({ transports: ['websocket', 'polling'] });
@@ -474,8 +504,8 @@
     });
   }
   $('loginForm').addEventListener('submit', e => { e.preventDefault(); auth($('pw').value); });
-  socket.on('connect', () => { $('cSock').textContent = ''; if (PW) auth(PW); });
-  socket.on('disconnect', () => { $('cSock').innerHTML = '<span class="bad">server niet bereikbaar</span>'; });
+  socket.on('connect', () => { $('cSock').textContent = ''; document.body.classList.remove('offline'); if (PW) auth(PW); });
+  socket.on('disconnect', () => { $('cSock').innerHTML = '<span class="bad">server niet bereikbaar</span>'; document.body.classList.add('offline'); $('barWarn').textContent = 'Server niet bereikbaar'; });
   const api = (url, opts = {}) => fetch(url, Object.assign({}, opts, { headers: Object.assign({ 'x-admin-password': PW }, opts.headers || {}) }))
     .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || r.statusText); return d; });
 
@@ -659,6 +689,7 @@
     $('cConn').textContent = st.connected;
     $('cRood').textContent = st.sizes.rood; $('cGroen').textContent = st.sizes.groen;
     $('cScreen').innerHTML = st.screens ? `Scherm: <b>${st.screens}</b>` : '<span class="bad">Groot scherm niet verbonden</span>';
+    $('barWarn').textContent = !st.screens ? 'Groot scherm niet verbonden' : (st.mode === 'timeline' && !st.commissarissen ? 'Commissaris niet verbonden' : '');
     $('cComm').innerHTML = st.commissarissen ? `Commissaris: <b>✓</b>` : (st.mode === 'timeline' ? '<span class="bad">Commissaris niet verbonden</span>' : 'Commissaris: –');
   }
 
