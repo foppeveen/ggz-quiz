@@ -11,13 +11,26 @@ Live quiz: twee teams op het podium (ROOD en GROEN). Het publiek speelt mee via 
 
 Bovenin het Spel-tabblad wissel je tussen **Ronde 1 · Quiz**, **Ronde 2 · Tijdlijn** en **Ronde 3 · Woorden**. De grote knop (of **spatie**) zet steeds de volgende stap.
 
+## Huisstijl
+
+Alle pagina's gebruiken de huisstijl van het Nieuwjaarsfeest · 30 jaar GGZ Friesland (`public/brand.css`).
+
+- **Kleuren:**
+  - donkerblauw #1C5B7A;
+  - blauw #007CB2;
+  - geel #FBB81B;
+  - groen #149A3C (team GROEN);
+  - rood #E5251E (team ROOD).
+- **Lettertypes:** Baloo voor koppen en grote cijfers, Barlow Semi Condensed voor tekst. Beide staan lokaal in `public/fonts`, dus er is geen internet nodig voor de letters. Beide hebben de SIL Open Font License.
+- **Beeld:** het logo en de "friemels" staan in `public/brand`. Het friemelpatroon is één masker, en de kleur komt uit CSS (`.friemels` met `--f-kleur`).
+
 ## Vóór de show · boodschap voor de collega van de toekomst
 
 Wie de QR-code scant, krijgt eerst een vraag: *Wat wil jij meegeven aan een GGZ collega die over 30 jaar bij ons komt werken?* De tekst pas je aan bij Instellingen.
 
 - Na **OK** wordt de boodschap bewaard (maximaal 600 tekens), en pas dan krijgt iemand een team.
 - **Overslaan** kan, tenzij je dat bij Instellingen uitzet. Bij Instellingen kun je de vraag ook helemaal uitzetten.
-- Het groot scherm telt mee in de lobby: "💛 142 boodschappen voor de collega van 2056".
+- Het groot scherm telt mee in de lobby: "💛 142 boodschappen voor de collega van 2057".
 
 **Voice-over** (tab "Voice-over" bij de quizmaster):
 - Zodra je ronde 1 start, schrijft de Claude API van Anthropic er automatisch een emotionele voice-overtekst van, van zo'n 150 tot 230 woorden: de stem van de zaal ("wij"), gericht aan de collega van straks ("jij").

@@ -1,0 +1,45 @@
+/* =========================================================================
+   Huisstijl Nieuwjaarsfeest · 30 jaar GGZ Friesland
+   Gedeeld door alle pagina's. Lettertypes staan lokaal (geen internet nodig).
+   ========================================================================= */
+
+@font-face { font-family: 'Baloo'; src: url('/fonts/baloo-regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Barlow Semi Condensed'; src: url('/fonts/barlow-semi-condensed-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Barlow Semi Condensed'; src: url('/fonts/barlow-semi-condensed-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Barlow Semi Condensed'; src: url('/fonts/barlow-semi-condensed-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Barlow Semi Condensed'; src: url('/fonts/barlow-semi-condensed-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Barlow Semi Condensed'; src: url('/fonts/barlow-semi-condensed-latin-800-normal.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+
+:root {
+  /* merkkleuren */
+  --navy: #1c5b7a;        /* donkerblauw van het logo */
+  --navy-2: #164b66;      /* panelen op donkerblauw */
+  --navy-3: #0f3a50;      /* diep */
+  --navy-deep: #0b2a3b;   /* gedimd licht */
+  --blauw: #007cb2;       /* friemels */
+  --tegel: #24688a;       /* lichte vlakken op donkerblauw */
+  --lichtblauw: #82bbd6;
+  --geel: #fbb81b;
+  --zand: #f4d194;
+  --groen: #149a3c;
+  --rood: #e5251e;
+  --wit: #ffffff;
+  --zacht: #cfe4ef;       /* gedempte tekst op donkerblauw */
+
+  --font-display: 'Baloo', 'Barlow Semi Condensed', system-ui, sans-serif;
+  --font-body: 'Barlow Semi Condensed', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Friemels-patroon: één masker, kleur via background-color. Gebruik:
+   <div class="friemels" style="--f-kleur:var(--blauw);--f-opacity:.3"></div> */
+.friemels {
+  position: absolute; inset: 0; pointer-events: none;
+  background-color: var(--f-kleur, var(--blauw));
+  -webkit-mask: url('/brand/friemels.webp') center / var(--f-size, 1200px) auto repeat;
+          mask: url('/brand/friemels.webp') center / var(--f-size, 1200px) auto repeat;
+  opacity: var(--f-opacity, .25);
+}
+.friemels.klein {
+  -webkit-mask-image: url('/brand/friemels-klein.webp');
+          mask-image: url('/brand/friemels-klein.webp');
+}

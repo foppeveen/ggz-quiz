@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#111318">
-<title>Doe mee met de quiz</title>
+<meta name="theme-color" content="#1c5b7a">
+<link rel="stylesheet" href="/brand.css">
+<title>Doe mee · 30 jaar GGZ Friesland</title>
+<link rel="icon" href="/brand/logo-kleur.webp">
 <style>
-  :root { --rood:#e5383b; --groen:#1fa463; --bg:#111318; --card:#1c1f27; --txt:#f4f4f6; --muted:#9aa0ad; --gold:#ffd34d; --team:#555; }
+  :root { --bg:var(--navy); --card:var(--navy-2); --txt:#fff; --muted:var(--zacht); --gold:var(--geel); --team:var(--tegel); }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font-family:var(--font-body); }
   body { display:flex; flex-direction:column; min-height:100dvh; }
   header { background:var(--team); padding:18px 16px 14px; text-align:center; transition:background .3s; }
   header .lbl { font-size:13px; letter-spacing:.12em; text-transform:uppercase; opacity:.85; }
@@ -16,13 +18,13 @@
   main { flex:1; display:flex; flex-direction:column; padding:18px 16px 24px; gap:14px; }
   .msg { text-align:center; font-size:20px; line-height:1.35; margin:auto 0; color:var(--txt); }
   .msg small { display:block; color:var(--muted); font-size:15px; margin-top:8px; }
-  .timer { height:12px; background:#2a2e38; border-radius:6px; overflow:hidden; }
+  .timer { height:12px; background:var(--tegel); border-radius:6px; overflow:hidden; }
   .timer i { display:block; height:100%; width:100%; background:var(--team); transform-origin:left; }
   .secs { text-align:center; font-size:15px; color:var(--muted); min-height:20px; }
   .grid { display:grid; grid-template-columns:1fr; gap:12px; }
   button.ans { display:flex; align-items:center; gap:14px; width:100%; min-height:72px; padding:12px 16px; border:3px solid transparent;
     border-radius:16px; background:var(--card); color:var(--txt); font-size:19px; font-weight:600; text-align:left; cursor:pointer; }
-  button.ans .l { flex:0 0 46px; height:46px; border-radius:12px; display:grid; place-items:center; font-size:24px; font-weight:900; background:#2a2e38; }
+  button.ans .l { flex:0 0 46px; height:46px; border-radius:12px; display:grid; place-items:center; font-size:24px; font-weight:900; background:var(--tegel); }
   button.ans:disabled { opacity:.45; }
   button.ans.sel { border-color:#fff; background:var(--team); opacity:1; }
   button.ans.sel .l { background:rgba(0,0,0,.25); }
@@ -37,14 +39,31 @@
   .event .y { font-size:40px; font-weight:900; color:var(--gold); margin-top:6px; }
   .big { font-size:64px; text-align:center; margin:0; }
   .status { position:fixed; bottom:8px; right:10px; font-size:11px; color:var(--muted); }
-  .status.off { color:#ff8a8a; }
+  .status.off { color:#ffb0ab; }
   .scores { display:flex; gap:12px; }
   .scores div { flex:1; border-radius:16px; padding:18px 8px; text-align:center; font-weight:900; font-size:44px; }
   .scores span { display:block; font-size:13px; letter-spacing:.1em; font-weight:700; opacity:.85; }
+
+  /* =================== huisstijl =================== */
+  header { position:relative; overflow:hidden; padding:20px 16px 16px 84px; text-align:left; min-height:92px; }
+  header > div { position:relative; }
+  header .friemels { --f-kleur:#fff; --f-opacity:.16; --f-size:560px; }
+  header .hlogo { position:absolute; left:12px; top:50%; transform:translateY(-50%); height:62px; filter:drop-shadow(0 2px 6px rgba(0,0,0,.25)); }
+  header .team, .msg, .scores div, .event .y, button.ans .l, .big { font-family:var(--font-display); font-weight:400; letter-spacing:0; }
+  header .team { font-size:36px; line-height:1.05; }
+  .msg { font-size:24px; line-height:1.2; }
+  .msg small, .msg b { font-family:var(--font-body); }
+  .msg small { font-size:16px; line-height:1.4; }
+  .event .t { font-weight:700; }
+  button.ans { font-weight:600; }
+  button.ans.ok { box-shadow:0 0 0 2px var(--geel) inset; }
+  button, input, textarea { font-family:var(--font-body); }
+  .lobbylogo + .msg { margin:18px 0 auto; }
+  .lobbylogo { display:block; width:62%; max-width:250px; margin:auto auto 0; filter:drop-shadow(0 6px 14px rgba(0,0,0,.25)); }
 </style>
 </head>
 <body>
-<header id="hdr"><div class="lbl">Jij speelt mee voor</div><div class="team" id="teamName">…</div></header>
+<header id="hdr"><div class="friemels klein"></div><img class="hlogo" src="/brand/logo-wit.webp" alt=""><div class="lbl">Jij speelt mee voor</div><div class="team" id="teamName">…</div></header>
 <main id="main"><p class="msg">Verbinden…</p></main>
 <div class="status" id="status">verbinden…</div>
 
@@ -95,14 +114,14 @@
   // Vraag vóór het indelen in een team
   function renderAsk(q) {
     if (document.getElementById('askText')) return; // al zichtbaar: getypte tekst niet weggooien
-    document.documentElement.style.setProperty('--team', '#2a2e38');
+    document.documentElement.style.setProperty('--team', 'var(--navy-3)');
     document.querySelector('#hdr .lbl').textContent = 'Welkom bij de show';
     document.getElementById('teamName').textContent = 'EERST EVEN DIT';
     $main.innerHTML = `<div class="event"><div class="k">Jouw boodschap</div><div class="t">${esc(q.question)}</div></div>
       <textarea id="askText" maxlength="${q.max}" rows="6" placeholder="Typ hier je boodschap…"
-        style="width:100%;border-radius:14px;border:2px solid #2a2e38;background:#1c1f27;color:var(--txt);padding:14px;font:inherit;font-size:17px;resize:vertical"></textarea>
+        style="width:100%;border-radius:14px;border:2px solid var(--tegel);background:var(--navy-2);color:var(--txt);padding:14px;font:inherit;font-size:17px;resize:vertical"></textarea>
       <div class="secs" id="askCount" style="text-align:right">0 / ${q.max}</div>
-      <button class="ans" id="askOk" disabled style="justify-content:center;background:var(--gold);color:#111;font-weight:800">OK, verstuur</button>
+      <button class="ans" id="askOk" disabled style="justify-content:center;background:var(--gold);color:var(--navy);font-weight:800">OK, verstuur</button>
       ${q.allowSkip ? `<button id="askSkip" style="background:none;border:none;color:var(--muted);font:inherit;font-size:15px;text-decoration:underline;padding:6px">Overslaan</button>` : ''}
       <p class="secs" style="margin:0">Je boodschap is anoniem en wordt vanavond gebruikt in de show. Noem geen namen van collega's of cliënten.</p>`;
     const ta = document.getElementById('askText'), ok = document.getElementById('askOk');
@@ -166,7 +185,7 @@
     cancelAnimationFrame(raf);
     if (!state || !me.team) return;
     if (state.phase === 'lobby') {
-      $main.innerHTML = `<p class="msg">${thanks ? '💛 Dank je wel!<small>Je boodschap is bewaard.</small><br>' : ''}Je bent binnen!<small>Hou je telefoon bij de hand. De quiz begint zo.</small></p>`;
+      $main.innerHTML = `<img class="lobbylogo" src="/brand/logo-wit.webp" alt=""><p class="msg">${thanks ? '💛 Dank je wel!<small>Je boodschap is bewaard.</small><br>' : ''}Je bent binnen!<small>Hou je telefoon bij de hand. De quiz begint zo.</small></p>`;
     } else if (state.phase === 'scores') {
       $main.innerHTML = scoresHtml(state);
     } else if (state.mode === 'quiz') {
@@ -204,7 +223,7 @@
       if (s.truths) {
         const t = s.truths[i];
         if (t) cls.push('ok');
-        tag = `<small style="display:inline-block;font-size:12px;font-weight:800;margin-top:5px;padding:2px 8px;border-radius:6px;${t ? 'background:var(--gold);color:#111' : 'background:#4a1d20;color:#ffb3b3'}">${t ? 'WAAR' : 'NIET WAAR'}${on ? (t ? ' · +1 voor jou' : ' · −1 voor jou') : ''}</small>`;
+        tag = `<small style="display:inline-block;font-size:12px;font-weight:800;margin-top:5px;padding:2px 8px;border-radius:6px;${t ? 'background:var(--gold);color:var(--navy)' : 'background:rgba(229,37,30,.3);color:#ffc2be'}">${t ? 'WAAR' : 'NIET WAAR'}${on ? (t ? ' · +1 voor jou' : ' · −1 voor jou') : ''}</small>`;
       }
       return `<button class="${cls.join(' ')}" data-t="${L}" ${enabled ? '' : 'disabled'}><span class="l">${on ? '✓' : L}</span><span>${esc(a)}${tag}</span></button>`;
     }).join('') + '</div>';

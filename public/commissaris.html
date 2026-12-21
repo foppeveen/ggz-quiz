@@ -4,16 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Commissaris</title>
+<link rel="stylesheet" href="/brand.css">
+<link rel="icon" href="/brand/logo-kleur.webp">
 <style>
-  :root { --rood:#e5383b; --groen:#1fa463; --gold:#ffd34d; --bg:#f3f4f7; --card:#fff; --txt:#16181d; --muted:#6b7280; --line:#e3e5ea; --acc:#2856d8; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f1116; --card:#191c23; --txt:#eef0f4; --muted:#9aa1ae; --line:#2a2e38; --acc:#6d93ff; } }
+  :root { --gold:var(--geel); --bg:#eef5f9; --card:#fff; --txt:#12384c; --muted:#557a8d; --line:#d3e3ec; --acc:var(--blauw); }
+  @media (prefers-color-scheme: dark) { :root { --bg:var(--navy-deep); --card:var(--navy-3); --txt:#eef6fa; --muted:#9dc3d6; --line:#1f5674; --acc:var(--lichtblauw); } }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:17px/1.45 var(--font-body); }
   button, input { font:inherit; color:inherit; }
   button { cursor:pointer; border:2px solid var(--line); background:var(--card); border-radius:12px; padding:12px 14px; font-weight:700; }
   button:disabled { opacity:.35; cursor:default; }
   button.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
-  button.danger { color:#d33; }
+  button.danger { color:var(--rood); }
   header { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
   header h1 { font-size:18px; margin:0; }
   header .st { margin-left:auto; font-size:13px; color:var(--muted); }
@@ -39,7 +41,7 @@
   .ev .meta { color:var(--muted); font-size:14px; margin-top:4px; }
   .tm { color:#fff; border-radius:7px; padding:2px 9px; font-weight:800; }
   .tm.rood { background:var(--rood); } .tm.groen { background:var(--groen); }
-  .spiek { margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(255,211,77,.18); font-size:14px; }
+  .spiek { margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(251,184,27,.18); font-size:14px; }
   .spiek b { font-size:16px; }
   .wait { padding:12px; border-radius:10px; background:var(--bg); color:var(--muted); text-align:center; font-weight:600; }
   .pts { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
@@ -57,17 +59,38 @@
   #login { position:fixed; inset:0; display:grid; place-items:center; background:var(--bg); z-index:50; }
   #login .card { width:320px; display:grid; gap:10px; }
   input[type=password] { width:100%; padding:11px; border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+
+  /* =================== huisstijl =================== */
+  header { overflow:hidden; background:var(--navy); color:#fff; border-bottom:none; }
+  header > :not(.friemels) { position:relative; }
+  header .friemels { --f-kleur:var(--blauw); --f-opacity:.55; --f-size:900px; }
+  header .hlogo { height:46px; margin:-4px 0; }
+  header h1 { font-family:var(--font-display); font-weight:400; font-size:24px; letter-spacing:0; }
+  header .tabs button { color:#cfe4ef; font-weight:600; }
+  header .tabs button.on { background:#fff; color:var(--navy); }
+  header .stat, header .st { color:#cfe4ef; }
+  header .stat b { color:#fff; }
+  header .bad { color:#ffc2be; }
+  button { font-weight:600; }
+  button.pri { box-shadow:0 2px 0 rgba(0,0,0,.12); }
+  #nextBtn, .scorebox .n, .timer, .pts .v { font-family:var(--font-display); font-weight:400; }
+  #nextBtn { font-size:26px; letter-spacing:.01em; }
+  #login { background:var(--navy); }
+  #login .friemels { --f-kleur:var(--blauw); --f-opacity:.6; --f-size:1100px; position:fixed; }
+  #login .card { position:relative; text-align:center; }
+  #login img { height:120px; margin:0 auto; }
 </style>
 </head>
 <body>
-<div id="login"><form class="card" id="loginForm">
+<div id="login"><div class="friemels"></div><form class="card" id="loginForm">
+  <img src="/brand/logo-kleur.webp" alt="Nieuwjaarsfeest · 30 jaar GGZ Friesland">
   <h2 style="margin:0">Commissaris</h2>
   <input type="password" id="pw" placeholder="Wachtwoord" autocomplete="current-password" autofocus>
   <button class="pri">Inloggen</button>
   <div class="muted" id="loginErr"></div>
 </form></div>
 
-<header><h1>Commissaris</h1><span class="st" id="st"></span></header>
+<header><div class="friemels"></div><img class="hlogo" src="/brand/logo-wit.webp" alt=""><h1>Commissaris</h1><span class="st" id="st"></span></header>
 <main id="main"></main>
 
 <script src="/socket.io/socket.io.js"></script>

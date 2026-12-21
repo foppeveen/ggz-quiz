@@ -1,6 +1,7 @@
 {
   "settings": {
-    "title": "30 jaar GGZ Friesland (DEMO)",
+    "title": "Jubileumshow (demo)",
+    "futureYear": 2057,
     "countdownSeconds": 15,
     "minVotes": 1
   },

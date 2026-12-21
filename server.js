@@ -63,8 +63,8 @@ let questions = readJSON(FILES.questions, []);
 let timeline = Object.assign({ referenceYear: 2011, referenceLabel: 'Referentiejaar', events: [] }, readJSON(FILES.timeline, {}));
 let settings = Object.assign(
   {
-    title: 'De Grote Quiz', countdownSeconds: 20, minVotes: 3, music: null, publicUrl: '', tlStartTeam: 'rood',
-    askMessage: true, allowSkip: true, futureYear: 2056,
+    title: 'Jubileumshow', countdownSeconds: 20, minVotes: 3, music: null, publicUrl: '', tlStartTeam: 'rood',
+    askMessage: true, allowSkip: true, futureYear: 2057,
     messageQuestion: 'Wat wil jij meegeven aan een GGZ collega die over 30 jaar bij ons komt werken?',
   },
   readJSON(FILES.settings, {})
