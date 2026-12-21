@@ -139,8 +139,25 @@
   button.pri { box-shadow:0 2px 0 rgba(0,0,0,.12); }
   #nextBtn, .scorebox .n, .timer, .pts .v { font-family:var(--font-display); font-weight:400; }
   #nextBtn { font-size:26px; letter-spacing:.01em; }
-  #scoreToggle { width:100%; margin-top:10px; padding:12px; font-size:17px; }
-  #scoreToggle.on { background:var(--geel); border-color:var(--geel); color:var(--navy); }
+  /* vier vakjes: antwoord A/B/C/D los in beeld zetten */
+  .anstiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .anstiles:empty { display:none; }
+  .anstile { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:12px 14px; min-height:84px; border-radius:12px; text-align:left;
+             border:2px dashed var(--line); background:var(--bg); color:var(--muted); }
+  .anstile .L { font-family:var(--font-display); font-size:30px; line-height:1; }
+  .anstile .t { font-size:14px; font-weight:600; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .anstile.on { border:2px solid var(--navy); background:var(--navy); color:#fff; }
+  .anstile.ok .L::after { content:' ✓'; font-size:18px; color:var(--geel); }
+  .anstile:disabled { opacity:1; cursor:default; }
+  .scorebox { position:relative; }
+  .scorebox > div { cursor:pointer; }
+  .scorebox > div:hover { filter:brightness(1.06); }
+  .scorebox .scoreov { position:absolute; inset:0; margin:0; border-radius:12px; border:3px solid var(--geel);
+    background:rgba(11,42,59,.82); color:#fff; font-family:var(--font-display); font-size:30px; font-weight:400;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; }
+  .scorebox .scoreov:hover { background:rgba(11,42,59,.9); border-color:var(--geel); }
+  .scorebox .scoreov[hidden] { display:none; }
+  .scorebox .scoreov small { font-family:var(--font-body,inherit); font-size:14px; opacity:.8; }
   /* volgende-knop met voorbeeld van de volgende foto/video */
   #nextBtn.prev { display:flex; align-items:center; gap:18px; padding:12px 18px; text-align:left; }
   #nextBtn .nbthumb { flex:0 0 auto; width:240px; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:var(--navy-deep); box-shadow:0 0 0 3px rgba(255,255,255,.35); position:relative; }
@@ -197,6 +214,7 @@
         </div>
         <div><span class="phase" id="phase">lobby</span> <b id="qLabel" style="margin-left:8px"></b></div>
         <button class="pri" id="nextBtn">Start</button>
+        <div class="anstiles" id="ansTiles"></div>
         <div class="row" id="quizBtns">
           <button data-a="prev">◀ Vorige vraag</button>
           <button data-a="showAnswers">Toon alle antwoorden</button>
@@ -258,13 +276,13 @@
     <div class="stack">
       <div class="card">
         <h2>Punten</h2>
-        <div class="scorebox">
+        <div class="scorebox" id="scorebox" title="Klik op een vak om de stand op het grote scherm te tonen (sneltoets S)">
           <div style="background:var(--rood)">ROOD<div class="n" id="sRood">0</div>
             <div class="row" style="justify-content:center"><button data-adj="rood" data-d="-1">−1</button><button data-adj="rood" data-d="1">+1</button></div></div>
           <div style="background:var(--groen)">GROEN<div class="n" id="sGroen">0</div>
             <div class="row" style="justify-content:center"><button data-adj="groen" data-d="-1">−1</button><button data-adj="groen" data-d="1">+1</button></div></div>
+          <button id="scoreHide" class="scoreov" hidden>Stand verbergen<small>staat nu op het grote scherm</small></button>
         </div>
-        <button id="scoreToggle" title="Sneltoets: S">📊 Stand tonen op groot scherm</button>
         <div id="podBox">
           <h2 style="margin-top:14px">Podiumteam goed bij deze vraag?</h2>
           <div class="row">
@@ -476,7 +494,10 @@
   let lock = false;
   function next() { if (lock || $('nextBtn').disabled) return; lock = true; setTimeout(() => lock = false, 600); act({ type: 'next' }); }
   $('nextBtn').addEventListener('click', next);
-  $('scoreToggle').addEventListener('click', () => act({ type: 'toggleScores' }));
+  $('scorebox').addEventListener('click', e => {
+    if (e.target.closest('button')) { if (e.target.id === 'scoreHide' || e.target.closest('#scoreHide')) act({ type: 'toggleScores', show: false }); return; }
+    if (e.target.closest('.scorebox > div')) act({ type: 'toggleScores', show: true });
+  });
   document.addEventListener('keydown', e => {
     if (e.code !== 'KeyS' || e.metaKey || e.ctrlKey || !$('tab-spel').classList.contains('on')) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
@@ -551,7 +572,7 @@
           const n = ((q.list[q.qNumber - 1] || {}).slides || []).filter(m => m.after).length;
           return q.slide < n - 1 ? [`▶ Volgende slide (${q.slide + 2}/${n})`, false] : ['▶ Onthul goede antwoord + uitslag', false];
         }
-        case 'answers': return q.answersShown < 4 ? [`▶ Toon antwoord ${LETTERS[q.answersShown]}`, false] : ['▶ Start aftellen + muziek', false];
+        case 'answers': { const k = (q.shownAns || []).indexOf(false); return k >= 0 ? [`▶ Toon antwoord ${LETTERS[k]}`, false] : ['▶ Start aftellen + muziek', false]; }
         case 'countdown': return ['■ Stop stemmen nu', false];
         case 'closed': {
           const n = ((q.list[q.qNumber - 1] || {}).slides || []).filter(m => m.after).length;
@@ -594,6 +615,18 @@
     }
     return null;
   }
+  // vier vakjes onder de grote knop (alleen bij één-goed-antwoord-vragen)
+  function renderAnsTiles(s) {
+    const box = $('ansTiles'), q = s.quiz, item = s.mode === 'quiz' ? q.list[q.qNumber - 1] : null;
+    if (!item || item.type === 'statements' || ['lobby', 'scores'].includes(s.phase)) { box.innerHTML = ''; return; }
+    const clickable = ['media', 'answers'].includes(s.phase);
+    box.innerHTML = item.answers.map((a, i) => {
+      const on = !!(q.shownAns || [])[i];
+      return `<button class="anstile ${on ? 'on' : ''} ${i === item.correct ? 'ok' : ''}" data-ans="${i}" ${clickable ? '' : 'disabled'}
+        title="${clickable ? (on ? 'Klik om dit antwoord weer weg te halen' : 'Klik om dit antwoord in beeld te zetten') : ''}"><span class="L">${LETTERS[i]}</span><span class="t">${esc(a || '')}</span></button>`;
+    }).join('');
+    box.querySelectorAll('[data-ans]').forEach(b => b.addEventListener('click', () => act({ type: 'showAnswer', index: +b.dataset.ans })));
+  }
   function setNextBtn(lbl, pv) {
     const btn = $('nextBtn');
     const key = pv ? pv.m.file + '|' + pv.label : 'txt|' + lbl;
@@ -623,8 +656,8 @@
     $('phase').textContent = PHASE_NL[s.phase] || s.phase;
     const [lbl, dis] = nextLabel(s);
     setNextBtn(lbl, nextPreview(s)); $('nextBtn').disabled = dis;
-    $('scoreToggle').textContent = s.showScores ? '📊 Stand verbergen van groot scherm' : '📊 Stand tonen op groot scherm';
-    $('scoreToggle').classList.toggle('on', !!s.showScores);
+    renderAnsTiles(s);
+    $('scoreHide').hidden = !s.showScores;
     $('sRood').textContent = s.scores.rood; $('sGroen').textContent = s.scores.groen;
     const words = s.mode === 'words', tlm = s.mode === 'timeline', thm = s.mode === 'themes';
     for (const id of ['quizBtns', 'quizCur', 'quizLive', 'podBox']) $(id).style.display = quiz ? '' : 'none';
@@ -664,7 +697,7 @@
       $('alist').innerHTML = item.type === 'statements'
         ? `<li style="background:none;padding:0 0 4px"><b>Onderwerp:</b> ${esc(item.topic || '')}</li>` +
           item.answers.map((a, i) => `<li class="${item.truths[i] ? 'ok' : ''}"><b>${LETTERS[i]}</b> ${esc(a)} <span class="muted">${item.truths[i] ? '· WAAR' : '· niet waar'}</span></li>`).join('')
-        : item.answers.map((a, i) => `<li class="${i === item.correct ? 'ok' : ''}" style="${i >= (q.answersShown || 0) && ['media', 'answers'].includes(s.phase) ? 'opacity:.45' : ''}" title="${i >= (q.answersShown || 0) && ['media', 'answers'].includes(s.phase) ? 'Nog niet in beeld' : ''}"><b>${LETTERS[i]}</b> ${esc(a)}${i === item.correct ? ' ✓' : ''}</li>`).join('');
+        : item.answers.map((a, i) => `<li class="${i === item.correct ? 'ok' : ''}" style="${!(q.shownAns || [])[i] && ['media', 'answers'].includes(s.phase) ? 'opacity:.45' : ''}" title="${!(q.shownAns || [])[i] && ['media', 'answers'].includes(s.phase) ? 'Nog niet in beeld' : ''}"><b>${LETTERS[i]}</b> ${esc(a)}${i === item.correct ? ' ✓' : ''}</li>`).join('');
     }
     const h = item ? q.history[item.id] : null;
     const stm = item && item.type === 'statements';

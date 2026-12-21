@@ -103,7 +103,7 @@ const game = {
   slide: 0,           // ronde 1: welke foto/video van de vraag op het scherm staat (binnen de huidige groep)
   afterShown: false,  // ronde 1: zijn de slides ná de antwoorden al getoond?
   showScores: false,  // tussenstand als laag over het grote scherm (aan/uit door de quizmaster)
-  answersShown: 0,    // ronde 1 (één goed antwoord): hoeveel antwoorden er al in beeld zijn, één per klik
+  shownAns: [false, false, false, false], // ronde 1: welke antwoorden al in beeld zijn (los aan te klikken)
 };
 
 let saveTimer = null;
@@ -287,7 +287,7 @@ function quizGoto(index) {
   game.phase = 'media';
   game.slide = 0;
   game.afterShown = false;
-  game.answersShown = 0;
+  game.shownAns = [false, false, false, false];
   game.endsAt = null;
   game.archive = false;
   game.votes.clear();
@@ -300,13 +300,21 @@ function quizShowAnswers(all) {
   clearTimeout(game.timer);
   game.phase = 'answers';
   game.endsAt = null;
-  game.answersShown = all || isStm(q) ? 4 : 1;
+  game.shownAns = all || isStm(q) ? [true, true, true, true] : [true, false, false, false];
 }
-const visibleAnswers = q => q.answers.map((a, i) => (game.phase !== 'answers' || i < game.answersShown ? a : null));
+// één antwoord in of uit beeld (quizmaster klikt op vakje A/B/C/D); vanuit de foto-fase start dit de antwoordfase
+function quizToggleAnswer(i) {
+  const q = curQ();
+  if (!q || isStm(q) || !Number.isInteger(i) || i < 0 || i > 3) return;
+  if (game.phase === 'media') { quizShowAnswers(false); game.shownAns = [false, false, false, false]; }
+  if (game.phase !== 'answers') return;
+  game.shownAns[i] = !game.shownAns[i];
+}
+const visibleAnswers = q => q.answers.map((a, i) => (game.phase !== 'answers' || game.shownAns[i] ? a : null));
 function quizStartCountdown() {
   if (!curQ()) return;
   clearTimeout(game.timer);
-  game.answersShown = 4;
+  game.shownAns = [true, true, true, true];
   game.votes.clear();
   game.round++;
   game.phase = 'countdown';
@@ -583,7 +591,7 @@ function nextStep() {
         else quizReveal();
         break;
       case 'answers':
-        if (game.answersShown < 4) game.answersShown++;
+        if (game.shownAns.includes(false)) game.shownAns[game.shownAns.indexOf(false)] = true;
         else quizStartCountdown();
         break;
       case 'countdown': quizClose(); break;
@@ -695,6 +703,7 @@ function handleAction(a, role) {
     case 'goto': quizGoto(Number(a.index)); break;
     case 'prev': quizGoto(game.qIndex - 1); break;
     case 'showAnswers': quizShowAnswers(true); break;
+    case 'showAnswer': quizToggleAnswer(Number(a.index)); break;
     case 'startCountdown': quizStartCountdown(); break;
     case 'stopVoting': quizClose(); break;
     case 'reveal': quizReveal(); break;
@@ -931,7 +940,7 @@ function hostState() {
     correct: q ? q.correct : null,
     liveStats: quizStats(),
     history,
-    answersShown: game.phase === 'answers' ? game.answersShown : (SHOW_ANSWERS.includes(game.phase) ? 4 : 0),
+    shownAns: game.phase === 'answers' ? game.shownAns : [0, 1, 2, 3].map(() => SHOW_ANSWERS.includes(game.phase)),
     slide: Math.max(0, Math.min(game.slide, curSlides(curQ()).length - 1)),
     slideGroup: curSlides(curQ()).map(m => ({ file: m.file, type: m.type })),
     list: questions.map(x => ({ id: x.id, type: x.type || 'choice', topic: x.topic, answers: x.answers, correct: x.correct, truths: x.truths, media: x.media, slides: slidesOf(x) })),

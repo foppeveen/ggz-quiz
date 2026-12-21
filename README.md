@@ -47,7 +47,7 @@ Wie de QR-code scant, krijgt eerst een vraag: *Wat wil jij meegeven aan een GGZ 
 ## Ronde 1 · Quiz
 
 1. **Foto/video**: verschijnt op het scherm. Telefoons zeggen "kijk naar het scherm".
-2. **Antwoorden**: één per klik. Eerst A, dan B, C en D, op het scherm en de telefoons, nog niet klikbaar. Met "Toon alle antwoorden" komen ze in één keer. Stellingen komen altijd tegelijk.
+2. **Antwoorden**: één per klik. Met de vier vakjes A/B/C/D onder de grote knop zet je elk antwoord los in beeld, in elke volgorde (nog een keer klikken haalt het weg). De grote knop toont steeds het eerstvolgende verborgen antwoord. Eerst A, dan B, C en D, op het scherm en de telefoons, nog niet klikbaar. Met "Toon alle antwoorden" komen ze in één keer. Stellingen komen altijd tegelijk.
 3. **Aftellen + muziek**: het publiek stemt en kan wisselen tot de tijd om is.
 4. **Stemmen dicht**: gong en "Borden omhoog!". De podiumteams tonen hun letter.
 5. **Onthullen**: het goede antwoord en per team een staafgrafiek van het publiek.
@@ -59,7 +59,7 @@ Wie de QR-code scant, krijgt eerst een vraag: *Wat wil jij meegeven aan een GGZ 
 - Op het grote scherm laten stipjes zien hoeveel slides er zijn.
 - **Vóór of ná de antwoorden:** met de knop onder een slide kies je wanneer hij komt. Slides met "Ná de antwoorden" verschijnen nadat het stemmen dicht is en vóór de uitslag. Daar kun je bijvoorbeeld de oplossing laten zien. Volgorde: slides vóór → antwoorden → aftellen → stemmen dicht → slides ná → uitslag.
 - Foto's en video's vullen het scherm zo groot mogelijk. Past de verhouding niet, dan zie je ernaast de friemel-achtergrond.
-- Tijdens het spel staan er geen vraagnummers en geen totaalstand op het grote scherm. Met **📊 Stand tonen** (of de toets **S**) zet de quizmaster de tussenstand als laag over het scherm en haalt hem met dezelfde knop weer weg. De vraag eronder blijft staan. De grote knop haalt de stand ook automatisch weg.
+- Tijdens het spel staan er geen vraagnummers en geen totaalstand op het grote scherm. Klik op het rode of groene vak bij Punten (of druk **S**) en de tussenstand komt als laag over het grote scherm. Over de puntenvakken verschijnt dan **Stand verbergen**; één klik daarop haalt hem weer weg. Zolang de stand in beeld is, zijn de −1/+1-knoppen afgedekt. De vraag eronder blijft staan. De grote knop haalt de stand ook automatisch weg.
 
 **Volgorde slepen:** pak een vraag (of een tijdlijngebeurtenis) bij ⠿ en sleep hem naar zijn nieuwe plek. Dat werkt met muis en met aanraken. Daarna op Opslaan klikken.
 
