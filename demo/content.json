@@ -48,8 +48,11 @@
       "correct": 0,
       "slides": [
         "demo2.jpg",
-        "demo4.jpg",
-        "demo-slotvideo.mp4"
+        "demo-slotvideo.mp4",
+        {
+          "file": "demo4.jpg",
+          "after": true
+        }
       ]
     },
     {

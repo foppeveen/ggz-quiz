@@ -244,7 +244,7 @@
         html = topicHtml(s) + `<div class="timer"><i id="bar"></i></div><div class="secs" id="secs"></div>` +
           `<div class="secs">Tik alle stellingen aan die waar zijn. Goed = +1, fout = −1.</div>` + stmButtons(true);
         break;
-      case 'closed':
+      case 'closed': case 'after':
         html = topicHtml(s) + (picks.length
           ? `<p class="msg">Stemmen gesloten<small>Jij vond waar: <b>${picks.join(', ')}</b>. Even afwachten…</small></p>`
           : `<p class="msg">Te laat of niets aangevinkt ⏱️<small>Volgende vraag beter op tijd tikken.</small></p>`);
@@ -278,7 +278,7 @@
         html = `<div class="timer"><i id="bar"></i></div><div class="secs" id="secs"></div>` + answerButtons(true) +
                `<div class="secs">${myVote ? 'Je kunt nog wisselen tot de tijd om is' : 'Tik op je antwoord'}</div>`;
         break;
-      case 'closed':
+      case 'closed': case 'after':
         html = myVote
           ? `<p class="msg">Stemmen gesloten<small>Jij koos <b>${myVote}</b>. Even afwachten…</small></p>`
           : `<p class="msg">Te laat! ⏱️<small>Volgende vraag beter op tijd tikken.</small></p>`;

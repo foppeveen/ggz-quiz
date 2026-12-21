@@ -100,7 +100,8 @@ const game = {
   votes: new Map(),   // spelerId -> letter (quiz) of vakje-nummer (tijdlijn)
   timer: null,
   wRemaining: null,   // ronde 3: resterende ms tijdens pauze
-  slide: 0,           // ronde 1: welke foto/video van de vraag op het scherm staat
+  slide: 0,           // ronde 1: welke foto/video van de vraag op het scherm staat (binnen de huidige groep)
+  afterShown: false,  // ronde 1: zijn de slides ná de antwoorden al getoond?
 };
 
 let saveTimer = null;
@@ -239,6 +240,11 @@ function computeBonus(stats, isCorrect) {
 // ======================= RONDE 1: QUIZ =======================
 const curQ = () => questions[game.qIndex] || null;
 const slidesOf = q => (q && Array.isArray(q.slides) ? q.slides : []);
+// Slides vóór de antwoorden (foto/video bij de vraag) en ná het stemmen (bv. de oplossing), vóór de uitslag.
+const slidesBefore = q => slidesOf(q).filter(m => !m.after);
+const slidesAfter = q => slidesOf(q).filter(m => m.after);
+// welke groep slides hoort bij de huidige fase
+const curSlides = q => (game.phase === 'after' || (game.phase === 'reveal' && slidesAfter(q).length && game.afterShown) ? slidesAfter(q) : slidesBefore(q));
 
 const isStm = q => !!q && q.type === 'statements';
 // Stellingen: +1 per aangewezen ware stelling, −1 per aangewezen onware, nooit onder 0.
@@ -278,6 +284,7 @@ function quizGoto(index) {
   game.qIndex = index;
   game.phase = 'media';
   game.slide = 0;
+  game.afterShown = false;
   game.endsAt = null;
   game.archive = false;
   game.votes.clear();
@@ -558,12 +565,19 @@ function nextStep() {
         else game.phase = 'scores';
         break;
       case 'media':
-        if (game.slide < slidesOf(curQ()).length - 1) game.slide++;
+        if (game.slide < slidesBefore(curQ()).length - 1) game.slide++;
         else quizShowAnswers();
+        break;
+      case 'after':
+        if (game.slide < slidesAfter(curQ()).length - 1) game.slide++;
+        else quizReveal();
         break;
       case 'answers': quizStartCountdown(); break;
       case 'countdown': quizClose(); break;
-      case 'closed': quizReveal(); break;
+      case 'closed':
+        if (slidesAfter(curQ()).length) { game.phase = 'after'; game.slide = 0; game.afterShown = true; }
+        else quizReveal();
+        break;
     }
     return;
   }
@@ -681,7 +695,7 @@ function handleAction(a, role) {
     }
 
     case 'slide': {
-      const n = slidesOf(q).length;
+      const n = curSlides(q).length;
       if (game.mode !== 'quiz' || !n || ['lobby', 'scores'].includes(game.phase)) return;
       const to = Number.isInteger(a.index) ? a.index : game.slide + (a.dir > 0 ? 1 : -1);
       if (to < 0 || to >= n) return;
@@ -838,8 +852,8 @@ function screenState() {
       qId: q ? q.id : null,
       qType: q ? q.type || 'choice' : null,
       topic: q && isStm(q) && quizShowTopic() ? q.topic : null,
-      media: (() => { const m = slidesOf(q)[game.slide]; return m && quizShowTopic() ? { url: '/media/' + m.file, type: m.type } : null; })(),
-      slide: { n: game.slide + 1, total: slidesOf(q).length },
+      media: (() => { const g = curSlides(q), m = g[Math.min(game.slide, g.length - 1)]; return m && quizShowTopic() ? { url: '/media/' + m.file, type: m.type } : null; })(),
+      slide: { n: Math.min(game.slide, curSlides(q).length - 1) + 1, total: curSlides(q).length, after: game.phase === 'after' },
       answers: q && SHOW_ANSWERS.includes(game.phase) ? q.answers : null,
       correct: q && !isStm(q) && game.phase === 'reveal' ? q.correct : null,
       truths: q && isStm(q) && game.phase === 'reveal' ? q.truths : null,
@@ -902,7 +916,8 @@ function hostState() {
     correct: q ? q.correct : null,
     liveStats: quizStats(),
     history,
-    slide: game.slide,
+    slide: Math.max(0, Math.min(game.slide, curSlides(curQ()).length - 1)),
+    slideGroup: curSlides(curQ()).map(m => ({ file: m.file, type: m.type })),
     list: questions.map(x => ({ id: x.id, type: x.type || 'choice', topic: x.topic, answers: x.answers, correct: x.correct, truths: x.truths, media: x.media, slides: slidesOf(x) })),
   };
   // ronde 3 (quizmaster en Commissaris zien het woord altijd, plus de volgende)
@@ -1033,7 +1048,7 @@ app.post('/api/admin/demo', requireAdmin, (req, res) => {
     };
     Object.assign(settings, d.settings || {});
     writeJSON(FILES.settings, settings);
-    questions = d.questions.map(q => cleanQuestion(Object.assign({}, q, { media: media(q.media), slides: (q.slides || []).map(media) })));
+    questions = d.questions.map(q => cleanQuestion(Object.assign({}, q, { media: media(q.media), slides: (q.slides || []).map(x => typeof x === 'string' ? media(x) : Object.assign(media(x.file), { after: !!x.after })) })));
     writeJSON(FILES.questions, questions);
     timeline = {
       referenceYear: d.timeline.referenceYear, referenceLabel: d.timeline.referenceLabel,
@@ -1125,7 +1140,7 @@ function cleanQuestion(q) {
   while (answers.length < 4) answers.push('');
   const correct = Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3 ? q.correct : 0;
   const truths = [0, 1, 2, 3].map(i => !!(Array.isArray(q.truths) && q.truths[i]));
-  let slides = Array.isArray(q.slides) ? q.slides.map(cleanMedia).filter(Boolean).slice(0, 30) : [];
+  let slides = Array.isArray(q.slides) ? q.slides.map(m => { const c = cleanMedia(m); if (c && m.after) c.after = true; return c; }).filter(Boolean).slice(0, 30) : [];
   if (!slides.length && q.media) slides = [cleanMedia(q.media)].filter(Boolean);
   return {
     id: String(q.id || crypto.randomUUID()).slice(0, 64),

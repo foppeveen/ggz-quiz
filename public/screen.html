@@ -35,7 +35,7 @@
   /* ---------- ronde 1 ---------- */
   #game { flex-direction:column; }
   .stage { position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:0 2.5vw; }
-  .stage img, .stage video { max-width:100%; max-height:100%; border-radius:1.5vh; object-fit:contain; transition:filter .4s; }
+  .stage img, .stage video { width:100%; height:100%; object-fit:contain; transition:filter .4s; }
   .stage.dim img, .stage.dim video { filter:brightness(.25) blur(2px); }
   .answers { display:grid; grid-template-columns:1fr 1fr; gap:1.6vh 1.6vw; padding:2vh 2.5vw 2.5vh; }
   .answers.hidden { display:none; }
@@ -232,6 +232,15 @@
   .stmsum { flex-wrap:nowrap; }
   .stmsum span { font-family:var(--font-body); font-weight:700; font-size:2.3vh; white-space:nowrap; }
   .ans.correct .tv.t { background:var(--navy); color:var(--geel); }
+  /* geen vraagnummer en geen totaalscore in beeld tijdens het spel; de stand komt alleen op het scorebord */
+  #qnum, #tlnum, .topbar .mini { visibility:hidden; }
+  /* foto/video-fase: beeld schermvullend (zonder rand), lege ruimte = friemel-achtergrond */
+  #game.full .stage { position:absolute; inset:0; padding:0; z-index:1; }
+  /* lege topbalk neemt geen ruimte in: beeld begint bovenaan; alleen de uitslag van een stelling komt erin */
+  #game .topbar { position:absolute; top:0; left:0; right:0; z-index:3; pointer-events:none; }
+  #game .stage { padding-top:2.5vh; }
+  #game.full .stage { padding-top:0; }
+  #game .topic.on { padding-top:7.5vh; }
   .slidedots { position:absolute; left:50%; bottom:1.2vh; transform:translateX(-50%); display:flex; gap:.8vw; padding:.8vh 1.2vw; border-radius:3vh; background:rgba(11,42,59,.55); }
   .slidedots:empty { display:none; }
   .slidedots i { width:1.4vh; height:1.4vh; border-radius:50%; background:rgba(255,255,255,.45); transition:all .3s; }
@@ -388,7 +397,8 @@
     document.querySelectorAll('.sR').forEach(e => e.textContent = s.scores.rood);
     document.querySelectorAll('.sG').forEach(e => e.textContent = s.scores.groen);
 
-    document.body.classList.toggle('feest', ['lobby', 'scores', 'w-ready', 'w-collage', 'tl-board', 'th-pick', 'th-locked'].includes(s.phase));
+    document.body.classList.toggle('feest', ['lobby', 'scores', 'w-ready', 'w-collage', 'tl-board', 'th-pick', 'th-locked'].includes(s.phase) || (s.mode === 'quiz' && ['media', 'after'].includes(s.phase)));
+    $('game').classList.toggle('full', s.mode === 'quiz' && (s.phase === 'after' || (s.phase === 'media' && s.qType !== 'statements')) && !!s.media);
     document.body.classList.toggle('donker', ['th-read', 'th-closing'].includes(s.phase));
     if (s.phase === 'lobby') { show('lobby'); $('qr').src = '/qr.svg?t=' + Date.now(); }
     else if (s.phase === 'scores') show('scores');

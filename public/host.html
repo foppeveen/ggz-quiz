@@ -50,6 +50,9 @@
   .sl .n { position:absolute; left:6px; top:6px; background:var(--navy); color:#fff; font-weight:800; font-size:12px; border-radius:6px; padding:1px 7px; }
   .sl .ctl { position:absolute; right:4px; top:4px; display:flex; gap:3px; }
   .sl .ctl button { padding:2px 7px; font-size:12px; background:rgba(255,255,255,.92); color:#12384c; }
+  .sl .na { position:absolute; left:6px; bottom:38px; background:var(--geel); color:var(--navy); font-weight:800; font-size:11px; border-radius:6px; padding:1px 7px; letter-spacing:.04em; }
+  .slwhen { width:100%; margin-top:4px; padding:5px 8px; font-size:13px; }
+  .slwhen.on { background:var(--geel); border-color:var(--geel); color:var(--navy); }
   .addslide { display:block; text-align:center; border:2px dashed var(--line); border-radius:10px; padding:10px; cursor:pointer; color:var(--muted); font-weight:700; }
   .addslide:hover { border-color:var(--acc); color:var(--acc); }
   .addslide input { display:none; }
@@ -490,7 +493,7 @@
   $('resetPlayers').addEventListener('click', () => { if (confirm('Alle spelers opnieuw indelen? Iedereen krijgt mogelijk een ander team.')) act({ type: 'resetPlayers' }); });
 
   const PHASE_NL = {
-    lobby: 'Lobby', scores: 'Scorebord', media: 'Foto/video', answers: 'Antwoorden', countdown: 'Aftellen', closed: 'Stemmen dicht', reveal: 'Onthuld',
+    lobby: 'Lobby', scores: 'Scorebord', media: 'Foto/video', answers: 'Antwoorden', countdown: 'Aftellen', closed: 'Stemmen dicht', after: 'Slides na de antwoorden', reveal: 'Onthuld',
     'tl-board': 'Tijdlijn-overzicht', 'tl-event': 'Gebeurtenis · publiek stemt', 'tl-placed': 'Geplaatst · wacht op claim', 'tl-claimed': 'Claim/pas ingevoerd',
     'tl-audience': 'Publiek getoond', 'tl-reveal': 'Jaartal onthuld · wacht op punten', 'tl-scored': 'Punten toegekend',
     'th-pick': 'Teams kiezen thema\'s', 'th-locked': 'Keuzes vastgelegd', 'th-read': 'Voorlezen', 'th-closing': 'Slotzin',
@@ -527,12 +530,19 @@
       switch (s.phase) {
         case 'lobby': case 'scores': return [hasNext ? `▶ Start vraag ${q.qNumber + 1}` : 'Geen vragen meer', !hasNext];
         case 'media': {
-          const n = (q.list[q.qNumber - 1] || {}).slides ? q.list[q.qNumber - 1].slides.length : 0;
+          const n = ((q.list[q.qNumber - 1] || {}).slides || []).filter(m => !m.after).length;
           return q.slide < n - 1 ? [`▶ Volgende slide (${q.slide + 2}/${n})`, false] : ['▶ Toon antwoorden', false];
+        }
+        case 'after': {
+          const n = ((q.list[q.qNumber - 1] || {}).slides || []).filter(m => m.after).length;
+          return q.slide < n - 1 ? [`▶ Volgende slide (${q.slide + 2}/${n})`, false] : ['▶ Onthul goede antwoord + uitslag', false];
         }
         case 'answers': return ['▶ Start aftellen + muziek', false];
         case 'countdown': return ['■ Stop stemmen nu', false];
-        case 'closed': return ['▶ Onthul goede antwoord', false];
+        case 'closed': {
+          const n = ((q.list[q.qNumber - 1] || {}).slides || []).filter(m => m.after).length;
+          return n ? [`▶ Toon slides na de antwoorden (${n})`, false] : ['▶ Onthul goede antwoord', false];
+        }
         case 'reveal': return [hasNext ? `▶ Volgende vraag (${q.qNumber + 1})` : '▶ Naar eindstand', false];
       }
       return ['▶', false];
@@ -588,7 +598,7 @@
   function renderQuiz() {
     const s = st, q = s.quiz, item = q.list[q.qNumber - 1];
     $('qLabel').textContent = q.qNumber > 0 ? `Vraag ${q.qNumber} / ${q.qTotal}` : `${q.qTotal} vragen`;
-    const slides = item ? item.slides || [] : [];
+    const slides = q.slideGroup || [];   // de slides van de huidige fase (vóór of ná de antwoorden)
     const cur = slides[Math.min(q.slide, slides.length - 1)];
     $('videoRow').style.display = cur && cur.type === 'video' ? '' : 'none';
     $('slideRow').style.display = slides.length > 1 ? '' : 'none';
@@ -943,11 +953,13 @@
           <select data-type="${i}" style="width:auto;padding:5px 8px"><option value="choice" ${stm ? '' : 'selected'}>Eén goed antwoord (ABCD)</option><option value="statements" ${stm ? 'selected' : ''}>Stellingen (meerdere waar)</option></select></div>
         <div class="qedit">
         <div class="slides">${(q.slides || []).map((m, k, arr) => `<div class="sl"><div class="thumb">${mediaPreview(m, '')}</div>
-            <span class="n">${k + 1}</span>
-            <span class="ctl">${k > 0 ? `<button data-slmv="${i}-${k}--1" title="Eerder">↑</button>` : ''}${k < arr.length - 1 ? `<button data-slmv="${i}-${k}-1" title="Later">↓</button>` : ''}<button data-slrm="${i}-${k}" title="Verwijderen">✕</button></span></div>`).join('')}
+            <span class="n">${k + 1}</span>${m.after ? '<span class="na">NA ANTWOORD</span>' : ''}
+            <span class="ctl">${k > 0 ? `<button data-slmv="${i}-${k}--1" title="Eerder">↑</button>` : ''}${k < arr.length - 1 ? `<button data-slmv="${i}-${k}-1" title="Later">↓</button>` : ''}<button data-slrm="${i}-${k}" title="Verwijderen">✕</button></span>
+            <button class="slwhen ${m.after ? 'on' : ''}" data-slaf="${i}-${k}" title="Wanneer komt deze slide in beeld?">${m.after ? 'Ná de antwoorden' : 'Vóór de antwoorden'}</button></div>`).join('')}
           <label class="addslide">${(q.slides || []).length ? '+ Foto/video toevoegen' : (stm ? '+ Foto/video (optioneel)' : '+ Foto/video toevoegen')}
             <input type="file" accept="image/*,video/*" multiple data-f="${i}"></label>
-          <div class="muted" data-up="${i}">${(q.slides || []).length > 1 ? (q.slides.length) + ' slides: je klikt er tijdens de vraag doorheen.' : ''}</div></div>
+          <div class="muted" data-up="${i}">${(() => { const sl = q.slides || [], na = sl.filter(m => m.after).length;
+            return sl.length ? `${sl.length - na} vóór de antwoorden${na ? `, ${na} ná het stemmen (vóór de uitslag)` : ''}. Tik op de knop onder een slide om te wisselen.` : ''; })()}</div></div>
         <div>${body}</div>
         <div class="stack" style="gap:6px">
           <button data-mv="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
@@ -961,6 +973,11 @@
     box.querySelectorAll('[data-topic]').forEach(inp => inp.addEventListener('input', () => { qs[+inp.dataset.topic].topic = inp.value; markQ(); }));
     box.querySelectorAll('[data-tr]').forEach(cb => cb.addEventListener('change', () => {
       const [i, j] = cb.dataset.tr.split('-').map(Number); qs[i].truths = qs[i].truths || [false, false, false, false]; qs[i].truths[j] = cb.checked; markQ(); renderQEdits();
+    }));
+    box.querySelectorAll('[data-slaf]').forEach(b => b.addEventListener('click', () => {
+      const [i, k] = b.dataset.slaf.split('-').map(Number), m = qs[i].slides[k];
+      if (m.after) delete m.after; else m.after = true;
+      markQ(); renderQEdits();
     }));
     box.querySelectorAll('[data-slrm]').forEach(b => b.addEventListener('click', () => {
       const [i, k] = b.dataset.slrm.split('-').map(Number); qs[i].slides.splice(k, 1); markQ(); renderQEdits();

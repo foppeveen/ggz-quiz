@@ -57,6 +57,9 @@ Wie de QR-code scant, krijgt eerst een vraag: *Wat wil jij meegeven aan een GGZ 
 - Tijdens het spel loopt de grote knop eerst door de slides ("Volgende slide 2/3") en toont daarna pas de antwoorden.
 - Met ← → of de knoppen "Vorige/Volgende slide" blader je vrij, ook nog als de antwoorden of het aftellen in beeld zijn.
 - Op het grote scherm laten stipjes zien hoeveel slides er zijn.
+- **Vóór of ná de antwoorden:** met de knop onder een slide kies je wanneer hij komt. Slides met "Ná de antwoorden" verschijnen nadat het stemmen dicht is en vóór de uitslag. Daar kun je bijvoorbeeld de oplossing laten zien. Volgorde: slides vóór → antwoorden → aftellen → stemmen dicht → slides ná → uitslag.
+- Foto's en video's vullen het scherm zo groot mogelijk. Past de verhouding niet, dan zie je ernaast de friemel-achtergrond.
+- Tijdens het spel staan er geen vraagnummers en geen totaalstand op het grote scherm. De stand komt alleen in beeld via "Scorebord".
 
 **Volgorde slepen:** pak een vraag (of een tijdlijngebeurtenis) bij ⠿ en sleep hem naar zijn nieuwe plek. Dat werkt met muis en met aanraken. Daarna op Opslaan klikken.
 
