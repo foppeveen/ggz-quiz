@@ -902,7 +902,7 @@ function screenState() {
       qId: q ? q.id : null,
       qType: q ? q.type || 'choice' : null,
       topic: q && isStm(q) && quizShowTopic() ? q.topic : null,
-      media: (() => { const g = curSlides(q), m = g[Math.min(game.slide, g.length - 1)]; return m && quizShowTopic() ? { url: '/media/' + m.file, type: m.type } : null; })(),
+      media: (() => { const g = curSlides(q), m = g[Math.min(game.slide, g.length - 1)]; return m && quizShowTopic() ? (m.type === 'text' ? { type: 'text', text: m.text } : { url: '/media/' + m.file, type: m.type }) : null; })(),
       slide: { n: Math.min(game.slide, curSlides(q).length - 1) + 1, total: curSlides(q).length, after: game.phase === 'after' },
       answers: q && SHOW_ANSWERS.includes(game.phase) ? visibleAnswers(q) : null,
       correct: q && !isStm(q) && game.phase === 'reveal' ? q.correct : null,
@@ -969,7 +969,7 @@ function hostState() {
     history,
     shownAns: game.phase === 'answers' ? game.shownAns : (q ? q.answers : []).map(() => SHOW_ANSWERS.includes(game.phase)),
     slide: Math.max(0, Math.min(game.slide, curSlides(curQ()).length - 1)),
-    slideGroup: curSlides(curQ()).map(m => ({ file: m.file, type: m.type })),
+    slideGroup: curSlides(curQ()).map(m => ({ file: m.file, type: m.type, text: m.text })),
     list: questions.map(x => ({ id: x.id, type: x.type || 'choice', topic: x.topic, answers: x.answers, correct: x.correct, truths: x.truths, media: x.media, slides: slidesOf(x) })),
   };
   // ronde 3 (quizmaster en Commissaris zien het woord altijd, plus de volgende)
@@ -1186,19 +1186,21 @@ app.post('/api/admin/upload', requireAdmin, upload.single('file'), (req, res) =>
 });
 
 const cleanMedia = m => (m && m.file ? { file: path.basename(String(m.file)), type: m.type === 'video' ? 'video' : 'image' } : null);
+// slide van een vraag: foto, video of een tekst-placeholder (bijv. 'Hier komt nog een video van Dini')
+const cleanSlide = m => (m && m.type === 'text' ? { type: 'text', text: String(m.text ?? '').slice(0, 300) } : cleanMedia(m));
 
 function cleanQuestion(q) {
   const answers = Array.isArray(q.answers) ? q.answers.slice(0, 4).map(a => String(a ?? '').slice(0, 120)) : [];
   while (answers.length < 4) answers.push('');
   const correct = Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3 ? q.correct : 0;
   const truths = [0, 1, 2, 3].map(i => !!(Array.isArray(q.truths) && q.truths[i]));
-  let slides = Array.isArray(q.slides) ? q.slides.map(m => { const c = cleanMedia(m); if (c && m.after) c.after = true; return c; }).filter(Boolean).slice(0, 30) : [];
+  let slides = Array.isArray(q.slides) ? q.slides.map(m => { const c = cleanSlide(m); if (c && m.after) c.after = true; return c; }).filter(Boolean).slice(0, 30) : [];
   if (!slides.length && q.media) slides = [cleanMedia(q.media)].filter(Boolean);
   return {
     id: String(q.id || crypto.randomUUID()).slice(0, 64),
     type: q.type === 'statements' ? 'statements' : 'choice',
     topic: String(q.topic || '').slice(0, 160),
-    slides, media: slides[0] || null, answers, correct, truths,
+    slides, media: slides.find(m => m.file) || null, answers, correct, truths,
   };
 }
 

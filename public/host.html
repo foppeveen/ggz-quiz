@@ -53,6 +53,11 @@
   .sl .na { position:absolute; left:6px; bottom:38px; background:var(--geel); color:var(--navy); font-weight:800; font-size:11px; border-radius:6px; padding:1px 7px; letter-spacing:.04em; }
   .slwhen { width:100%; margin-top:4px; padding:5px 8px; font-size:13px; }
   .slwhen.on { background:var(--geel); border-color:var(--geel); color:var(--navy); }
+  .sl.tx .thumb { background:var(--navy); padding:8px; }
+  .sl.tx textarea { width:100%; height:100%; resize:none; background:transparent; border:1px dashed rgba(255,255,255,.35); color:#fff; font-family:var(--font-display); font-size:18px; line-height:1.2; text-align:center; padding:28px 8px 8px; border-radius:8px; }
+  .sl.tx textarea::placeholder { color:rgba(255,255,255,.5); }
+  .txtslide { display:grid; place-items:center; width:100%; height:100%; background:var(--navy); color:#fff; font-family:var(--font-display); font-size:13px; line-height:1.15; text-align:center; padding:6px; overflow:hidden; white-space:pre-line; }
+  .addtext { width:100%; margin-top:6px; border:2px dashed var(--line); background:none; color:var(--muted); font-weight:700; padding:8px; border-radius:10px; }
   .addslide { display:block; text-align:center; border:2px dashed var(--line); border-radius:10px; padding:10px; cursor:pointer; color:var(--muted); font-weight:700; }
   .addslide:hover { border-color:var(--acc); color:var(--acc); }
   .addslide input { display:none; }
@@ -675,17 +680,22 @@
       b.title = clickable ? (on ? 'Klik om dit antwoord weer weg te halen' : 'Klik om dit antwoord in beeld te zetten') : '';
     });
   }
+  // miniatuur van een slide (foto, video of tekst-placeholder) en een sleutel om onnodig opnieuw opbouwen te voorkomen
+  const slideKey = m => !m ? '' : m.type === 'text' ? 'txt:' + (m.text || '') : m.file;
+  function slideThumb(m, video) {
+    if (!m) return '';
+    if (m.type === 'text') return `<span class="txtslide">${esc(m.text || '(lege tekstslide)')}</span>`;
+    const url = '/media/' + encodeURIComponent(m.file);
+    return m.type === 'video' ? (video || `<video src="${url}" muted preload="metadata"></video>`) : `<img src="${url}" alt="">`;
+  }
   function setNextBtn(lbl, pv) {
     const btn = $('nextBtn');
-    const key = pv ? pv.m.file + '|' + pv.label : 'txt|' + lbl;
+    const key = pv ? slideKey(pv.m) + '|' + pv.label : 'lbl|' + lbl;
     if (btn.dataset.k === key) return;   // niet steeds opnieuw opbouwen (video zou knipperen)
     btn.dataset.k = key;
     btn.classList.toggle('prev', !!pv);
     if (!pv) { btn.textContent = lbl; return; }
-    const url = '/media/' + encodeURIComponent(pv.m.file);
-    const media = pv.m.type === 'video'
-      ? `<video src="${url}#t=0.5" muted playsinline preload="metadata"></video><span class="vid">▶ video</span>`
-      : `<img src="${url}" alt="">`;
+    const media = slideThumb(pv.m, pv.m.file && `<video src="/media/${encodeURIComponent(pv.m.file)}#t=0.5" muted playsinline preload="metadata"></video><span class="vid">▶ video</span>`);
     btn.innerHTML = `<span class="nbthumb">${media}</span><span class="nbtxt"><small>${esc(pv.label)}</small>${esc(lbl.replace(/\s*\(\d+\/\d+\)$/, ''))}</span>`;
   }
 
@@ -736,19 +746,19 @@
     const th = $('thumb');
     let nav = $('slidenav');
     if (!nav) { nav = document.createElement('div'); nav.id = 'slidenav'; nav.className = 'slidenav'; th.parentElement.after(nav); }
-    const navKey = slides.length > 1 ? slides.map(m => m.file).join('|') : '';
+    const navKey = slides.length > 1 ? slides.map(slideKey).join('|') : '';
     if (nav.dataset.k !== navKey) {   // alleen opnieuw opbouwen als de slides veranderen (video's zouden knipperen)
       nav.dataset.k = navKey;
-      nav.innerHTML = slides.length > 1 ? slides.map((m, k) => `<button class="st" data-goslide="${k}" title="Slide ${k + 1}">${m.type === 'video' ? `<video src="/media/${esc(m.file)}" muted preload="metadata"></video>` : `<img src="/media/${esc(m.file)}">`}</button>`).join('') : '';
+      nav.innerHTML = slides.length > 1 ? slides.map((m, k) => `<button class="st" data-goslide="${k}" title="Slide ${k + 1}">${slideThumb(m)}</button>`).join('') : '';
       nav.querySelectorAll('[data-goslide]').forEach(b => b.addEventListener('click', () => act({ type: 'slide', index: +b.dataset.goslide })));
     }
     nav.querySelectorAll('[data-goslide]').forEach(b => b.classList.toggle('on', +b.dataset.goslide === q.slide));
     if (!item) { th.textContent = 'geen vraag'; th.dataset.k = ''; $('alist').innerHTML = ''; }
     else {
-      const m = cur, key = m ? m.file : '';
+      const m = cur, key = slideKey(m);
       if (th.dataset.k !== key) {
         th.dataset.k = key;
-        th.innerHTML = !m ? 'geen media' : m.type === 'video' ? `<video src="/media/${esc(m.file)}" muted></video>` : `<img src="/media/${esc(m.file)}">`;
+        th.innerHTML = !m ? 'geen media' : slideThumb(m, m.file && `<video src="/media/${esc(m.file)}" muted></video>`);
       }
       $('alist').innerHTML = item.type === 'statements'
         ? `<li style="background:none;padding:0 0 4px"><b>Onderwerp:</b> ${esc(item.topic || '')}</li>` +
@@ -1084,12 +1094,15 @@
           <span class="qsum">${esc(sum)}</span>
           <select data-type="${i}" style="width:auto;padding:5px 8px"><option value="choice" ${stm ? '' : 'selected'}>Eén goed antwoord (ABCD)</option><option value="statements" ${stm ? 'selected' : ''}>Stellingen (meerdere waar)</option></select></div>
         <div class="qedit">
-        <div class="slides">${(q.slides || []).map((m, k, arr) => `<div class="sl"><div class="thumb">${mediaPreview(m, '')}</div>
+        <div class="slides">${(q.slides || []).map((m, k, arr) => `<div class="sl ${m.type === 'text' ? 'tx' : ''}"><div class="thumb">${m.type === 'text'
+            ? `<textarea data-sltx="${i}-${k}" maxlength="300" placeholder="Bijv. Hier komt nog een video van Dini">${esc(m.text || '')}</textarea>`
+            : mediaPreview(m, '')}</div>
             <span class="n">${k + 1}</span>${m.after ? '<span class="na">NA ANTWOORD</span>' : ''}
             <span class="ctl">${k > 0 ? `<button data-slmv="${i}-${k}--1" title="Eerder">↑</button>` : ''}${k < arr.length - 1 ? `<button data-slmv="${i}-${k}-1" title="Later">↓</button>` : ''}<button data-slrm="${i}-${k}" title="Verwijderen">✕</button></span>
             <button class="slwhen ${m.after ? 'on' : ''}" data-slaf="${i}-${k}" title="Wanneer komt deze slide in beeld?">${m.after ? 'Ná de antwoorden' : 'Vóór de antwoorden'}</button></div>`).join('')}
           <label class="addslide">${(q.slides || []).length ? '+ Foto/video toevoegen' : (stm ? '+ Foto/video (optioneel)' : '+ Foto/video toevoegen')}
             <input type="file" accept="image/*,video/*" multiple data-f="${i}"></label>
+          <button class="addtext" data-addtx="${i}" title="Tekst als plaatsvervanger, bijv. voor een video die nog komt">+ Tekstslide (placeholder)</button>
           <div class="muted" data-up="${i}"></div></div>
         <div>${body}</div>
         <div class="stack" style="gap:6px">
@@ -1110,11 +1123,18 @@
       if (m.after) delete m.after; else m.after = true;
       markQ(); renderQEdits();
     }));
+    box.querySelectorAll('[data-addtx]').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.addtx; (qs[i].slides = qs[i].slides || []).push({ type: 'text', text: '' }); markQ(); renderQEdits();
+      const t = box.querySelectorAll(`[data-sltx^="${i}-"]`); if (t.length) t[t.length - 1].focus();
+    }));
+    box.querySelectorAll('[data-sltx]').forEach(t => t.addEventListener('input', () => {
+      const [i, k] = t.dataset.sltx.split('-').map(Number); qs[i].slides[k].text = t.value; markQ();
+    }));
     box.querySelectorAll('[data-slrm]').forEach(b => b.addEventListener('click', () => {
       const [i, k] = b.dataset.slrm.split('-').map(Number); qs[i].slides.splice(k, 1); markQ(); renderQEdits();
     }));
     box.querySelectorAll('[data-slmv]').forEach(b => b.addEventListener('click', () => {
-      const [i, k, d] = b.dataset.slmv.split(/-(?=-?\d)/).map(Number), sl = qs[i].slides; [sl[k], sl[k + d]] = [sl[k + d], sl[k]]; markQ(); renderQEdits();
+      const [, i, k, d] = b.dataset.slmv.match(/^(\d+)-(\d+)-(-?\d+)$/).map(Number), sl = qs[i].slides; [sl[k], sl[k + d]] = [sl[k + d], sl[k]]; markQ(); renderQEdits();
     }));
     box.querySelectorAll('[data-a]').forEach(inp => inp.addEventListener('input', () => { const [i, j] = inp.dataset.a.split('-').map(Number); qs[i].answers[j] = inp.value; markQ(); }));
     box.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => { qs[+r.name.slice(1)].correct = +r.value; markQ(); }));

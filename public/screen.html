@@ -37,6 +37,8 @@
   .stage { position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:0 2.5vw; }
   .stage img, .stage video { width:100%; height:100%; object-fit:contain; transition:filter .4s; }
   .stage.dim img, .stage.dim video { filter:brightness(.25) blur(2px); }
+  .slidetxt { position:relative; max-width:80vw; font-family:var(--font-display); font-size:8vh; line-height:1.15; text-align:center; color:#fff; white-space:pre-line; text-wrap:balance; animation:pop .5s both; }
+  .stage.dim .slidetxt { opacity:.25; }
   .answers { display:grid; grid-template-columns:1fr 1fr; gap:1.6vh 1.6vw; padding:2vh 2.5vw 2.5vh; }
   .answers.hidden { display:none; }
   .ans { display:flex; align-items:center; gap:1.4vw; background:var(--panel); border-radius:1.6vh; padding:1.6vh 1.4vw; font-size:4.2vh; font-weight:700;
@@ -302,6 +304,7 @@
   <div class="stage" id="stage">
     <img id="img" alt="" style="display:none">
     <video id="vid" playsinline style="display:none"></video>
+    <div class="slidetxt" id="slidetxt" style="display:none"></div>
     <div class="slidedots" id="slidedots"></div>
     <div class="votes" id="votes"></div>
     <div class="clock" id="clock">
@@ -497,12 +500,19 @@
   }
 
   function setMedia(m) {
-    const img = $('img'), vid = $('vid');
-    const url = m ? m.url : null;
+    const img = $('img'), vid = $('vid'), txt = $('slidetxt');
+    const url = !m ? null : m.type === 'text' ? 'txt:' + m.text : m.url;
     if (url === mediaUrl) return;
     mediaUrl = url;
     vid.pause();
+    txt.style.display = 'none';
     if (!m) { img.style.display = vid.style.display = 'none'; img.removeAttribute('src'); vid.removeAttribute('src'); return; }
+    if (m.type === 'text') {   // tekst-placeholder, bijv. 'Hier komt nog een video van Dini'
+      img.style.display = vid.style.display = 'none'; img.removeAttribute('src'); vid.removeAttribute('src');
+      txt.textContent = m.text || ''; txt.style.display = '';
+      txt.style.animation = 'none'; txt.offsetWidth; txt.style.animation = '';
+      return;
+    }
     if (m.type === 'video') {
       img.style.display = 'none';
       vid.src = m.url; vid.style.display = ''; vid.muted = false;

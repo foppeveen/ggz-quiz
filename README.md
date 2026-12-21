@@ -54,6 +54,8 @@ Wie de QR-code scant, krijgt eerst een vraag: *Wat wil jij meegeven aan een GGZ 
 6. **Podiumpunten**: ROOD goed / GROEN goed (+1). Klik jij of de Commissaris.
 
 **Meerdere foto's of video's per vraag (slides):** in het beheer voeg je per vraag één of meer foto's of video's toe. Je kunt meerdere bestanden tegelijk selecteren. Met ↑↓ zet je de slides op volgorde en met ✕ haal je er een weg.
+
+**Tekstslides (placeholders):** met **+ Tekstslide (placeholder)** voeg je een slide met alleen tekst toe, bijvoorbeeld "Hier komt nog een video van Dini". Je typt de tekst direct in het vakje. Op het grote scherm staat die tekst groot op de feestelijke achtergrond. Een tekstslide werkt verder als elke andere slide: verschuiven met ↑↓, vóór/ná de antwoorden, verwijderen met ✕. Later vervang je hem door de echte video.
 - Tijdens het spel loopt de grote knop eerst door de slides ("Volgende slide 2/3") en toont daarna pas de antwoorden.
 - Met ← → of de knoppen "Vorige/Volgende slide" blader je vrij, ook nog als de antwoorden of het aftellen in beeld zijn.
 - Op het grote scherm laten stipjes zien hoeveel slides er zijn.
