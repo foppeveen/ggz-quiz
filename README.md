@@ -196,7 +196,8 @@ Elke push naar GitHub zet Render automatisch live. Dat herstart de server: alle 
   node test/loadtest.js https://jouw-quiz.onrender.com 300 JOUWWACHTWOORD
   ```
 - Houd video's klein: 1080p MP4 (H.264), liefst onder 50 MB.
-- Aftelmuziek voor ronde 1: upload een mp3 bij Instellingen, minstens zo lang als het aftellen. Zorg dat je de rechten hebt.
+- Aftelmuziek voor ronde 1: standaard speelt de meegeleverde aftelmuziek (public/audio/aftelmuziek.mp3). Die start zo dat de slotklap precies op 0 valt en klinkt daarna uit, zonder gong. Wil je andere muziek, upload dan een mp3 bij Instellingen (die start dan gewoon bij de start van het aftellen); met Verwijderen ga je terug naar de standaard. Zorg dat je de rechten hebt.
+- Geluiden klaar voor later (nog nergens gekoppeld): public/audio/buzzer.mp3 (fout) en public/audio/goed.mp3 (goed antwoord).
 - Na de generale repetitie: **Scores wissen**. Dat maakt ook de tijdlijn leeg. Klik ook **Spelers opnieuw indelen** als er testtelefoons meededen.
 
 ## Lokaal draaien

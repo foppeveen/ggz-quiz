@@ -1334,7 +1334,7 @@
     $('setAsk').checked = settings.askMessage !== false;
     $('setSkip').checked = settings.allowSkip !== false;
     $('setYear').value = settings.futureYear || 2057;
-    $('musicInfo').innerHTML = settings.music ? `Huidig: <a href="/media/${esc(settings.music)}" target="_blank">beluisteren</a>` : 'Geen muziek ingesteld (scherm tikt).';
+    $('musicInfo').innerHTML = settings.music ? `Eigen muziek: <a href="/media/${esc(settings.music)}" target="_blank">beluisteren</a>. Klik Verwijderen om terug te gaan naar de standaard aftelmuziek.` : 'Standaard: meegeleverde aftelmuziek (<a href="/audio/aftelmuziek.mp3" target="_blank">beluisteren</a>). De slotklap valt precies op 0.';
   }
   function saveSettings(extra) {
     const body = Object.assign({ title: $('setTitle').value, countdownSeconds: +$('setSecs').value, minVotes: +$('setMin').value, publicUrl: $('setUrl').value, tlStartTeam: $('setStart').value,

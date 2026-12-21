@@ -363,7 +363,7 @@
   const TEAM = t => t === 'rood' ? 'ROOD' : 'GROEN';
   const other = t => t === 'rood' ? 'groen' : 'rood';
   let state = null, offset = 0, raf = null, prevKey = null, prevPhase = null, mediaUrl = null, answersKey = null, tlKey = null, archKey = null;
-  let actx = null, music = new Audio(), lastTickSec = null;
+  let actx = null, music = new Audio(), lastTickSec = null, musicDelay = null;
   music.preload = 'auto';
 
   $('unlock').addEventListener('click', () => {
@@ -802,7 +802,7 @@
   }
 
   // ======================= geluid & klok =======================
-  function stopMusic() { music.pause(); try { music.currentTime = 0; } catch {} }
+  function stopMusic() { clearTimeout(musicDelay); music.pause(); try { music.currentTime = 0; } catch {} }
 
   function onPhase(fromUnlock) {
     const s = state, vid = $('vid');
@@ -826,17 +826,22 @@
       if (vid.style.display !== 'none') vid.muted = true;
       if (s.music) {
         if (!music.src.endsWith(s.music)) music.src = s.music;
+        // met bekende slotklap: zo starten dat de klap precies op 0 valt
         const elapsed = (s.countdownSeconds * 1000 - remaining()) / 1000;
-        try { music.currentTime = Math.max(0, elapsed); } catch {}
-        music.play().catch(() => {});
+        const pos = s.musicHit ? s.musicHit - s.countdownSeconds + elapsed : elapsed;
+        clearTimeout(musicDelay);
+        if (pos >= 0) { try { music.currentTime = pos; } catch {} music.play().catch(() => {}); }
+        else { try { music.currentTime = 0; } catch {} musicDelay = setTimeout(() => { if (state.phase === 'countdown') music.play().catch(() => {}); }, -pos * 1000); }
       }
       lastTickSec = null;
       $('clock').classList.add('on');
       clockLoop();
     } else {
-      stopMusic();
+      // tijd om: muziek met eigen slotklap laten uitklinken (geen gong eroverheen)
+      const letRing = s.phase === 'closed' && prevPhase === 'countdown' && s.musicHit && !music.paused;
+      if (!letRing) stopMusic();
       if (vid.style.display !== 'none' && !['closed', 'reveal'].includes(s.phase)) vid.muted = false;
-      if (s.phase === 'closed' && !fromUnlock && prevPhase === 'countdown') gong();
+      if (s.phase === 'closed' && !fromUnlock && prevPhase === 'countdown' && !letRing) gong();
       if (s.phase === 'closed') { $('banner').textContent = 'TIJD IS OM! Borden omhoog!'; $('banner').classList.add('on'); }
       if (s.phase === 'reveal' && !fromUnlock) chime();
     }

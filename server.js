@@ -248,6 +248,7 @@ const slidesAfter = q => slidesOf(q).filter(m => m.after);
 // welke groep slides hoort bij de huidige fase
 const curSlides = q => (game.phase === 'after' || (game.phase === 'reveal' && slidesAfter(q).length && game.afterShown) ? slidesAfter(q) : slidesBefore(q));
 
+const DEFAULT_MUSIC = { url: '/audio/aftelmuziek.mp3', hit: 20.0 };
 const isStm = q => !!q && q.type === 'statements';
 // Stellingen: +1 per aangewezen ware stelling, −1 per aangewezen onware, nooit onder 0.
 const stmScore = (q, letters) => Math.max(0, letters.reduce((n, L) => n + (q.truths[LETTERS.indexOf(L)] ? 1 : -1), 0));
@@ -867,7 +868,9 @@ function screenState() {
     msgCount: messages.length,
     futureYear: settings.futureYear,
     voteCount: game.votes.size,
-    music: settings.music ? '/media/' + settings.music : null,
+    // eigen upload uit Instellingen, anders de meegeleverde aftelmuziek (slotklap op 20,0 s)
+    music: settings.music ? '/media/' + settings.music : DEFAULT_MUSIC.url,
+    musicHit: settings.music ? null : DEFAULT_MUSIC.hit,
   });
   if (game.mode === 'quiz') {
     Object.assign(s, {
