@@ -1078,8 +1078,7 @@
            <div class="${nTrue === 0 || nTrue === 4 || nTrue === 3 ? 'warn' : 'muted'}">${nTrue} van 4 stellingen waar.${nTrue >= 3 ? ' Let op: dan loont het om alles aan te vinken.' : nTrue === 0 ? ' Let op: dan scoort niemand iets.' : ''}</div>`
         : `${q.answers.map((a, j) => `<div class="ansrow"><label>${LETTERS[j]}</label>
              <input type="radio" name="c${i}" value="${j}" ${q.correct === j ? 'checked' : ''} title="Goede antwoord">
-             <input type="text" value="${esc(a)}" data-a="${i}-${j}" placeholder="Antwoord ${LETTERS[j]}" maxlength="120"></div>`).join('')}
-           <div class="muted">Het rondje = het goede antwoord.</div>`;
+             <input type="text" value="${esc(a)}" data-a="${i}-${j}" placeholder="Antwoord ${LETTERS[j]}" maxlength="120"></div>`).join('')}`;
       const sum = stm ? '📋 ' + (q.topic || '(geen onderwerp)') : (q.answers[q.correct] || '(nog geen antwoord)');
       return `<div class="card" data-idx="${i}"><div class="qnumh"><span class="grip" title="Sleep om de volgorde te veranderen">⠿</span>Vraag ${i + 1}
           <span class="qsum">${esc(sum)}</span>
