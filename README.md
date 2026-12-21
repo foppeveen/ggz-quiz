@@ -50,7 +50,7 @@ Wie de QR-code scant, krijgt eerst een vraag: *Wat wil jij meegeven aan een GGZ 
 2. **Antwoorden**: één per klik. Met de vier vakjes A/B/C/D onder de grote knop zet je elk antwoord los in beeld, in elke volgorde (nog een keer klikken haalt het weg). De grote knop toont steeds het eerstvolgende verborgen antwoord. Eerst A, dan B, C en D, op het scherm en de telefoons, nog niet klikbaar. Met "Toon alle antwoorden" komen ze in één keer. Dit werkt hetzelfde voor stellingen.
 3. **Aftellen + muziek**: het publiek stemt en kan wisselen tot de tijd om is.
 4. **Stemmen dicht**: gong en "Borden omhoog!". De podiumteams tonen hun letter.
-5. **Onthullen**: het goede antwoord en per team een staafgrafiek van het publiek.
+5. **Onthullen** gaat in drie klikken: (1) het goede antwoord licht op tussen de antwoorden; (2) per team verschijnen lege grafieken met grijze, pulserende staven; (3) de staven schuiven naar hun echte hoogte, daarna verschijnen de percentages en de publieksbonus. De telefoons tonen de bonus pas na stap 3. Stellingen onthullen nog in één keer.
 6. **Podiumpunten**: ROOD goed / GROEN goed (+1). Klik jij of de Commissaris.
 
 **Meerdere foto's of video's per vraag (slides):** in het beheer voeg je per vraag één of meer foto's of video's toe. Je kunt meerdere bestanden tegelijk selecteren. Met ↑↓ zet je de slides op volgorde en met ✕ haal je er een weg.

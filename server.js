@@ -102,6 +102,7 @@ const game = {
   wRemaining: null,   // ronde 3: resterende ms tijdens pauze
   slide: 0,           // ronde 1: welke foto/video van de vraag op het scherm staat (binnen de huidige groep)
   afterShown: false,  // ronde 1: zijn de slides ná de antwoorden al getoond?
+  revealStep: 0,      // ronde 1 (ABCD): 0 = goede antwoord, 1 = lege publieksgrafieken, 2 = echte stemmen
   showScores: false,  // tussenstand als laag over het grote scherm (aan/uit door de quizmaster)
   shownAns: [false, false, false, false], // ronde 1: welke antwoorden al in beeld zijn (los aan te klikken)
 };
@@ -290,6 +291,7 @@ function quizGoto(index) {
   game.phase = 'media';
   game.slide = 0;
   game.afterShown = false;
+  game.revealStep = 0;
   game.shownAns = [false, false, false, false];
   game.endsAt = null;
   game.archive = false;
@@ -365,7 +367,18 @@ function quizReveal() {
     history[q.id] = { podium: prev.podium || { rood: false, groen: false }, stats, pct, bonus, correct: L };
   }
   game.phase = 'reveal';
+  game.revealStep = 0;
   saveState();
+}
+
+// ABCD-onthulling in stappen: goede antwoord → lege grafieken (spanning) → echte publieksstemmen.
+// Geeft true als er nog een stap was.
+function quizRevealMore() {
+  const q = curQ();
+  if (!q || isStm(q) || game.phase !== 'reveal' || game.revealStep >= 2) return false;
+  game.revealStep++;
+  saveState();
+  return true;
 }
 
 // ======================= RONDE 2: TIJDLIJN =======================
@@ -581,7 +594,10 @@ function nextStep() {
   }
   if (game.mode === 'quiz') {
     switch (game.phase) {
-      case 'lobby': case 'scores': case 'reveal':
+      case 'reveal':
+        if (quizRevealMore()) break;
+        // valt door naar de volgende vraag
+      case 'lobby': case 'scores':
         if (game.qIndex + 1 < questions.length) quizGoto(game.qIndex + 1);
         else game.phase = 'scores';
         break;
@@ -709,7 +725,7 @@ function handleAction(a, role) {
     case 'showAnswer': quizToggleAnswer(Number(a.index)); break;
     case 'startCountdown': quizStartCountdown(); break;
     case 'stopVoting': quizClose(); break;
-    case 'reveal': quizReveal(); break;
+    case 'reveal': if (game.phase === 'reveal') quizRevealMore(); else quizReveal(); break;
     case 'podium': {
       if (!q || isStm(q) || !TEAMS.includes(a.team) || game.mode !== 'quiz') return;
       const h = history[q.id] || { podium: { rood: false, groen: false }, stats: null, pct: null, bonus: [] };
@@ -860,6 +876,7 @@ function baseState() {
     round: game.round,
     scores: scores(),
     showScores: game.showScores,
+    revealStep: game.revealStep,
   };
 }
 
@@ -910,7 +927,8 @@ function playerState() {
       answers: q && SHOW_ANSWERS.includes(game.phase) ? visibleAnswers(q) : null,
       correct: q && !isStm(q) && game.phase === 'reveal' ? q.correct : null,
       truths: q && isStm(q) && game.phase === 'reveal' ? q.truths : null,
-      bonus: r ? r.bonus : null,
+      // ABCD: publieksbonus pas tonen als de stemmen op het grote scherm onthuld zijn
+      bonus: r && (isStm(q) || game.revealStep >= 2) ? r.bonus : null,
     });
   } else if (game.mode === 'words') {
     s.w = { tally: wordsTally(), duration: wordsCfg.durationSeconds, remaining: game.wRemaining };

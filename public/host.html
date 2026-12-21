@@ -578,7 +578,12 @@
           const n = ((q.list[q.qNumber - 1] || {}).slides || []).filter(m => m.after).length;
           return n ? [`▶ Toon slides na de antwoorden (${n})`, false] : ['▶ Onthul goede antwoord', false];
         }
-        case 'reveal': return [hasNext ? `▶ Volgende vraag (${q.qNumber + 1})` : '▶ Naar eindstand', false];
+        case 'reveal': {
+          const it = q.list[q.qNumber - 1], stp = s.revealStep || 0;
+          if (it && it.type !== 'statements' && stp === 0) return ['▶ Toon grafieken publiek (nog leeg)', false];
+          if (it && it.type !== 'statements' && stp === 1) return ['▶ Onthul de stemmen van het publiek', false];
+          return [hasNext ? `▶ Volgende vraag (${q.qNumber + 1})` : '▶ Naar eindstand', false];
+        }
       }
       return ['▶', false];
     }
@@ -609,7 +614,8 @@
     if (item && s.phase === 'media') { const b = before(item); if (q.slide < b.length - 1) return { m: b[q.slide + 1], label: `Volgende slide · ${q.slide + 2}/${b.length}` }; }
     if (item && s.phase === 'closed') { const a = after(item); if (a.length) return { m: a[0], label: `Slide na de antwoorden · 1/${a.length}` }; }
     if (item && s.phase === 'after') { const a = after(item); if (q.slide < a.length - 1) return { m: a[q.slide + 1], label: `Volgende slide · ${q.slide + 2}/${a.length}` }; }
-    if (['lobby', 'scores', 'reveal'].includes(s.phase) && q.qNumber < q.qTotal) {
+    const revealDone = s.phase !== 'reveal' || !item || item.type === 'statements' || (s.revealStep || 0) >= 2;
+    if (['lobby', 'scores', 'reveal'].includes(s.phase) && revealDone && q.qNumber < q.qTotal) {
       const b = before(q.list[q.qNumber]);
       if (b.length) return { m: b[0], label: `Volgende vraag · ${q.qNumber + 1}` };
     }

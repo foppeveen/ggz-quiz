@@ -304,6 +304,10 @@
 
   function resultHtml(voted, good, line, bonus) {
     const b = bonus && bonus.includes(me.team);
+    const wait = state.qType !== 'statements' && (state.revealStep || 0) < 2;
+    if (wait) return `<p class="big">${voted ? (good ? '🎉' : '😬') : '🤷'}</p>
+      <p class="msg" style="margin:0">${voted ? (good ? 'Goed!' : 'Helaas') : 'Niet gestemd'}<small>${line}</small></p>
+      <p class="msg" style="margin:8px 0 0"><small>Hoe stemde de zaal? Kijk naar het grote scherm…</small></p>`;
     return `<p class="big">${voted ? (good ? '🎉' : '😬') : '🤷'}</p>
       <p class="msg" style="margin:0">${voted ? (good ? 'Goed!' : 'Helaas') : 'Niet gestemd'}<small>${line}</small></p>
       <p class="msg" style="margin:8px 0 0">${b ? '⭐ Jouw team pakt de publieksbonus!' : '<small>Geen publieksbonus voor jouw team.</small>'}</p>`;
