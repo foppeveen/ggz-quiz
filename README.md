@@ -197,7 +197,7 @@ Elke push naar GitHub zet Render automatisch live. Dat herstart de server: alle 
   ```
 - Houd video's klein: 1080p MP4 (H.264), liefst onder 50 MB.
 - Aftelmuziek voor ronde 1: standaard speelt de meegeleverde aftelmuziek (public/audio/aftelmuziek.mp3). Het aftellen duurt dan vast 20 seconden, precies tot de slotklap; daarna klinkt de muziek uit, zonder gong. Wil je andere muziek, upload dan een mp3 bij Instellingen (die start dan gewoon bij de start van het aftellen); met Verwijderen ga je terug naar de standaard. Zorg dat je de rechten hebt.
-- Geluiden klaar voor later (nog nergens gekoppeld): public/audio/buzzer.mp3 (fout) en public/audio/goed.mp3 (goed antwoord).
+- Geluiden: public/audio/goed.mp3 klinkt op het grote scherm zodra het goede antwoord (ABCD) wordt onthuld. public/audio/buzzer.mp3 staat klaar voor later.
 - Na de generale repetitie: **Scores wissen**. Dat maakt ook de tijdlijn leeg. Klik ook **Spelers opnieuw indelen** als er testtelefoons meededen.
 
 ## Lokaal draaien

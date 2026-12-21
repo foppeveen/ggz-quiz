@@ -824,6 +824,9 @@
   }
 
   // ======================= geluid & klok =======================
+  // geluidseffecten (bestanden in /audio)
+  const sfxGoed = new Audio('/audio/goed.mp3'); sfxGoed.preload = 'auto';
+  function playSfx(a) { try { a.currentTime = 0; } catch {} a.play().catch(() => {}); }
   function stopMusic() { clearTimeout(musicDelay); music.pause(); try { music.currentTime = 0; } catch {} }
 
   function onPhase(fromUnlock) {
@@ -865,7 +868,7 @@
       if (vid.style.display !== 'none' && !['closed', 'reveal'].includes(s.phase)) vid.muted = false;
       if (s.phase === 'closed' && !fromUnlock && prevPhase === 'countdown' && !letRing) gong();
       if (s.phase === 'closed') { $('banner').textContent = 'TIJD IS OM! Borden omhoog!'; $('banner').classList.add('on'); }
-      if (s.phase === 'reveal' && !fromUnlock) chime();
+      if (s.phase === 'reveal' && !fromUnlock) { if (s.qType === 'statements') chime(); else playSfx(sfxGoed); }
     }
   }
 
