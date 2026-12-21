@@ -249,6 +249,8 @@ const slidesAfter = q => slidesOf(q).filter(m => m.after);
 const curSlides = q => (game.phase === 'after' || (game.phase === 'reveal' && slidesAfter(q).length && game.afterShown) ? slidesAfter(q) : slidesBefore(q));
 
 const DEFAULT_MUSIC = { url: '/audio/aftelmuziek.mp3', hit: 20.0 };
+// met de standaard aftelmuziek duurt het aftellen precies tot de slotklap; met eigen muziek geldt de instelling
+const countdownSecs = () => settings.music ? settings.countdownSeconds : DEFAULT_MUSIC.hit;
 const isStm = q => !!q && q.type === 'statements';
 // Stellingen: +1 per aangewezen ware stelling, −1 per aangewezen onware, nooit onder 0.
 const stmScore = (q, letters) => Math.max(0, letters.reduce((n, L) => n + (q.truths[LETTERS.indexOf(L)] ? 1 : -1), 0));
@@ -319,7 +321,7 @@ function quizStartCountdown() {
   game.votes.clear();
   game.round++;
   game.phase = 'countdown';
-  const ms = settings.countdownSeconds * 1000;
+  const ms = countdownSecs() * 1000;
   game.endsAt = Date.now() + ms;
   game.timer = setTimeout(() => { quizClose(); broadcast(); }, ms + GRACE_MS);
 }
@@ -854,7 +856,7 @@ function baseState() {
     title: settings.title,
     serverNow: Date.now(),
     endsAt: game.endsAt,
-    countdownSeconds: settings.countdownSeconds,
+    countdownSeconds: countdownSecs(),
     round: game.round,
     scores: scores(),
     showScores: game.showScores,

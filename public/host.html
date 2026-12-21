@@ -410,7 +410,7 @@
 <section class="tab" id="tab-instellingen">
   <div class="card">
     <div class="field"><label>Titel op het scherm</label><input type="text" id="setTitle"></div>
-    <div class="field"><label>Ronde 1: aftellen (seconden)</label><input type="number" id="setSecs" min="3" max="180"></div>
+    <div class="field"><label>Ronde 1: aftellen (seconden) <span class="muted" style="font-weight:400">· met de standaardmuziek vast 20 s</span></label><input type="number" id="setSecs" min="3" max="180"></div>
     <div class="field"><label>Vraag bij binnenkomst (boodschap voor de toekomstige collega)</label>
       <input type="text" id="setQuestion" maxlength="200">
       <label style="font-weight:400"><input type="checkbox" id="setAsk"> Vraag stellen voordat iemand een team krijgt</label>
@@ -1326,7 +1326,9 @@
   // ----- instellingen -----
   function renderSettings() {
     $('setTitle').value = settings.title || '';
-    $('setSecs').value = settings.countdownSeconds;
+    $('setSecs').value = settings.music ? settings.countdownSeconds : 20;
+    $('setSecs').disabled = !settings.music;
+    $('setSecs').title = settings.music ? '' : 'Met de standaard aftelmuziek duurt het aftellen altijd 20 seconden: precies tot de slotklap.';
     $('setMin').value = settings.minVotes;
     $('setUrl').value = settings.publicUrl || '';
     $('setStart').value = settings.tlStartTeam || 'rood';
@@ -1337,7 +1339,7 @@
     $('musicInfo').innerHTML = settings.music ? `Eigen muziek: <a href="/media/${esc(settings.music)}" target="_blank">beluisteren</a>. Klik Verwijderen om terug te gaan naar de standaard aftelmuziek.` : 'Standaard: meegeleverde aftelmuziek (<a href="/audio/aftelmuziek.mp3" target="_blank">beluisteren</a>). De slotklap valt precies op 0.';
   }
   function saveSettings(extra) {
-    const body = Object.assign({ title: $('setTitle').value, countdownSeconds: +$('setSecs').value, minVotes: +$('setMin').value, publicUrl: $('setUrl').value, tlStartTeam: $('setStart').value,
+    const body = Object.assign({ title: $('setTitle').value, ...(settings.music ? { countdownSeconds: +$('setSecs').value } : {}), minVotes: +$('setMin').value, publicUrl: $('setUrl').value, tlStartTeam: $('setStart').value,
       messageQuestion: $('setQuestion').value, askMessage: $('setAsk').checked, allowSkip: $('setSkip').checked, futureYear: +$('setYear').value }, extra || {});
     return api('/api/admin/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(d => { settings = d.settings; renderSettings(); if (!dirtyE) renderEEdits(); $('setMsg').textContent = 'Opgeslagen ✓'; })
