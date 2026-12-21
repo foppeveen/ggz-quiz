@@ -43,6 +43,20 @@
   #nextBtn { width:100%; padding:20px; font-size:22px; border-radius:14px; }
   .phase { display:inline-block; padding:3px 10px; border-radius:20px; background:var(--bg); font-size:13px; font-weight:700; }
   .preview { display:flex; gap:14px; align-items:flex-start; }
+  /* slides per vraag */
+  .slides { display:grid; gap:8px; }
+  .sl { position:relative; }
+  .sl .thumb { width:100% !important; }
+  .sl .n { position:absolute; left:6px; top:6px; background:var(--navy); color:#fff; font-weight:800; font-size:12px; border-radius:6px; padding:1px 7px; }
+  .sl .ctl { position:absolute; right:4px; top:4px; display:flex; gap:3px; }
+  .sl .ctl button { padding:2px 7px; font-size:12px; background:rgba(255,255,255,.92); color:#12384c; }
+  .addslide { display:block; text-align:center; border:2px dashed var(--line); border-radius:10px; padding:10px; cursor:pointer; color:var(--muted); font-weight:700; }
+  .addslide:hover { border-color:var(--acc); color:var(--acc); }
+  .addslide input { display:none; }
+  .slidenav { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .slidenav .st { width:56px; aspect-ratio:16/10; border-radius:6px; overflow:hidden; border:2px solid transparent; cursor:pointer; padding:0; background:var(--bg); }
+  .slidenav .st.on { border-color:var(--acc); }
+  .slidenav .st img, .slidenav .st video { width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
   .thumb { width:200px; aspect-ratio:16/10; border-radius:10px; background:var(--bg); display:grid; place-items:center; overflow:hidden; flex:0 0 auto; color:var(--muted); font-size:12px; }
   .thumb img, .thumb video { width:100%; height:100%; object-fit:cover; }
   .alist { list-style:none; padding:0; margin:0; display:grid; gap:5px; flex:1; }
@@ -80,6 +94,21 @@
   .ansrow { display:grid; grid-template-columns:auto 26px 1fr; gap:8px; align-items:center; margin-bottom:6px; }
   .ansrow label { font-weight:800; }
   .qnumh { font-weight:800; margin-bottom:8px; display:flex; gap:10px; align-items:center; }
+  /* slepen om de volgorde te veranderen */
+  .grip { cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; font-size:22px; line-height:1; padding:4px 8px; margin:-4px 0 -4px -6px;
+          border-radius:8px; color:var(--muted); letter-spacing:-3px; }
+  .grip:hover { background:var(--bg); color:var(--txt); }
+  .qsum { display:none; font-weight:600; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+  .sorting { user-select:none; -webkit-user-select:none; }
+  .sorting .qedit { display:none; }
+  .sorting .qsum { display:block; }
+  .sorting .qnumh { margin:0; }
+  .sorting .card { padding:12px 16px; }
+  .sorting .qnumh select, .sorting .qnumh .warn { display:none; }
+  .card.dragging { box-shadow:0 10px 30px rgba(0,0,0,.22); outline:2px solid var(--acc); position:relative; z-index:3; cursor:grabbing; }
+  #qedits, #tledits { position:relative; }
+  .dropline { position:absolute; left:0; right:0; height:4px; border-radius:4px; background:var(--acc); z-index:2; pointer-events:none; box-shadow:0 0 0 3px rgba(0,124,178,.18); }
+  .card.dragging .grip { cursor:grabbing; color:var(--acc); }
   .sticky { position:sticky; bottom:0; background:var(--bg); padding:12px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   .muted { color:var(--muted); font-size:13px; }
   .warn { color:#c26b00; font-size:13px; font-weight:600; }
@@ -179,6 +208,10 @@
         <div class="row">
           <button data-a="scores">Scorebord</button>
           <button data-a="lobby">Lobby / QR</button>
+        </div>
+        <div class="row" id="slideRow" style="display:none">
+          <button data-sl="-1">◀ Vorige slide</button><b id="slideLbl"></b><button data-sl="1">Volgende slide ▶</button>
+          <span class="muted">(of pijltjestoetsen ← →)</span>
         </div>
         <div class="row" id="videoRow" style="display:none">
           <span class="muted">Video op scherm:</span>
@@ -432,6 +465,12 @@
   let lock = false;
   function next() { if (lock || $('nextBtn').disabled) return; lock = true; setTimeout(() => lock = false, 600); act({ type: 'next' }); }
   $('nextBtn').addEventListener('click', next);
+  document.querySelectorAll('[data-sl]').forEach(b => b.addEventListener('click', () => act({ type: 'slide', dir: +b.dataset.sl })));
+  document.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.code) || !$('tab-spel').classList.contains('on') || !st || st.mode !== 'quiz') return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    e.preventDefault(); act({ type: 'slide', dir: e.code === 'ArrowRight' ? 1 : -1 });
+  });
   document.addEventListener('keydown', e => {
     if (e.code !== 'Space' || !$('tab-spel').classList.contains('on')) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
@@ -487,7 +526,10 @@
       const q = s.quiz, hasNext = q.qNumber < q.qTotal;
       switch (s.phase) {
         case 'lobby': case 'scores': return [hasNext ? `▶ Start vraag ${q.qNumber + 1}` : 'Geen vragen meer', !hasNext];
-        case 'media': return ['▶ Toon antwoorden', false];
+        case 'media': {
+          const n = (q.list[q.qNumber - 1] || {}).slides ? q.list[q.qNumber - 1].slides.length : 0;
+          return q.slide < n - 1 ? [`▶ Volgende slide (${q.slide + 2}/${n})`, false] : ['▶ Toon antwoorden', false];
+        }
         case 'answers': return ['▶ Start aftellen + muziek', false];
         case 'countdown': return ['■ Stop stemmen nu', false];
         case 'closed': return ['▶ Onthul goede antwoord', false];
@@ -546,11 +588,21 @@
   function renderQuiz() {
     const s = st, q = s.quiz, item = q.list[q.qNumber - 1];
     $('qLabel').textContent = q.qNumber > 0 ? `Vraag ${q.qNumber} / ${q.qTotal}` : `${q.qTotal} vragen`;
-    $('videoRow').style.display = item && item.media && item.media.type === 'video' ? '' : 'none';
+    const slides = item ? item.slides || [] : [];
+    const cur = slides[Math.min(q.slide, slides.length - 1)];
+    $('videoRow').style.display = cur && cur.type === 'video' ? '' : 'none';
+    $('slideRow').style.display = slides.length > 1 ? '' : 'none';
+    $('slideLbl').textContent = slides.length > 1 ? `Slide ${q.slide + 1} / ${slides.length}` : '';
+    document.querySelector('[data-sl="-1"]').disabled = q.slide <= 0;
+    document.querySelector('[data-sl="1"]').disabled = q.slide >= slides.length - 1;
     const th = $('thumb');
+    let nav = $('slidenav');
+    if (!nav) { nav = document.createElement('div'); nav.id = 'slidenav'; nav.className = 'slidenav'; th.parentElement.after(nav); }
+    nav.innerHTML = slides.length > 1 ? slides.map((m, k) => `<button class="st ${k === q.slide ? 'on' : ''}" data-goslide="${k}" title="Slide ${k + 1}">${m.type === 'video' ? `<video src="/media/${esc(m.file)}" muted preload="metadata"></video>` : `<img src="/media/${esc(m.file)}">`}</button>`).join('') : '';
+    nav.querySelectorAll('[data-goslide]').forEach(b => b.addEventListener('click', () => act({ type: 'slide', index: +b.dataset.goslide })));
     if (!item) { th.textContent = 'geen vraag'; th.dataset.k = ''; $('alist').innerHTML = ''; }
     else {
-      const m = item.media, key = m ? m.file : '';
+      const m = cur, key = m ? m.file : '';
       if (th.dataset.k !== key) {
         th.dataset.k = key;
         th.innerHTML = !m ? 'geen media' : m.type === 'video' ? `<video src="/media/${esc(m.file)}" muted></video>` : `<img src="/media/${esc(m.file)}">`;
@@ -791,6 +843,68 @@
   }
   window.addEventListener('beforeunload', e => { if (dirtyQ || dirtyE || dirtyW) { e.preventDefault(); e.returnValue = ''; } });
 
+  // Sleepbare lijst: pak een kaart bij ⠿ en sleep. Tijdens het slepen klappen alle kaarten in tot één regel
+  // en toont een blauwe lijn waar de kaart terechtkomt. Werkt met muis én aanraken (tablet).
+  // De kaarten blijven tijdens het slepen in de DOM staan (alleen verschoven met transform), zodat de
+  // 'pointer capture' niet verloren gaat. onDone(nieuweVolgorde) krijgt de oude indexen in de nieuwe volgorde.
+  function makeSortable(box, onDone) {
+    box.querySelectorAll('.grip').forEach(grip => grip.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const card = grip.closest('[data-idx]');
+      box.classList.add('sorting');
+      card.classList.add('dragging');
+      const r0 = card.getBoundingClientRect();
+      window.scrollBy(0, r0.top - (e.clientY - 22));
+      try { grip.setPointerCapture(e.pointerId); } catch {}
+      const r1 = card.getBoundingClientRect(), startScroll = window.scrollY; // positie ná inklappen
+      let lastY = e.clientY, target = null, raf = null;
+      const line = document.createElement('div');
+      line.className = 'dropline';
+      box.appendChild(line);
+      const update = () => {
+        // greep onder de vinger/muis houden, ook als de pagina meescrolt
+        card.style.transform = `translateY(${lastY - 22 - (r1.top - (window.scrollY - startScroll))}px)`;
+        const others = [...box.querySelectorAll('[data-idx]')].filter(c => c !== card);
+        target = others.filter(c => { const b = c.getBoundingClientRect(); return b.top + b.height / 2 < lastY; }).length;
+        const boxTop = box.getBoundingClientRect().top;
+        let y;
+        if (!others.length) y = 0;
+        else if (target < others.length) y = others[target].getBoundingClientRect().top - boxTop - 7;
+        else { const b = others[others.length - 1].getBoundingClientRect(); y = b.bottom - boxTop + 5; }
+        line.style.top = y + 'px';
+      };
+      const autoscroll = () => {
+        const edge = 90, v = lastY < edge ? -(edge - lastY) / 4 : lastY > innerHeight - edge ? (lastY - (innerHeight - edge)) / 4 : 0;
+        if (v) { window.scrollBy(0, v); update(); }
+        raf = requestAnimationFrame(autoscroll);
+      };
+      raf = requestAnimationFrame(autoscroll);
+      update();
+      const move = ev => { lastY = ev.clientY; update(); };
+      const end = () => {
+        cancelAnimationFrame(raf);
+        grip.removeEventListener('pointermove', move);
+        grip.removeEventListener('pointerup', end);
+        grip.removeEventListener('pointercancel', end);
+        line.remove();
+        card.style.transform = '';
+        box.classList.remove('sorting');
+        card.classList.remove('dragging');
+        const from = +card.dataset.idx;
+        const order = [...box.querySelectorAll('[data-idx]')].map(c => +c.dataset.idx).filter(i => i !== from);
+        order.splice(target === null ? from : target, 0, from);
+        if (order.some((v, i) => v !== i)) {
+          onDone(order);
+          setTimeout(() => { const moved = box.querySelector(`[data-idx="${order.indexOf(from)}"]`); if (moved) moved.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30);
+        }
+      };
+      grip.addEventListener('pointermove', move);
+      grip.addEventListener('pointerup', end);
+      grip.addEventListener('pointercancel', end);
+    }));
+  }
+
   function upload(file, onProgress) {
     return new Promise((resolve, reject) => {
       const fd = new FormData(); fd.append('file', file);
@@ -823,12 +937,17 @@
              <input type="radio" name="c${i}" value="${j}" ${q.correct === j ? 'checked' : ''} title="Goede antwoord">
              <input type="text" value="${esc(a)}" data-a="${i}-${j}" placeholder="Antwoord ${LETTERS[j]}" maxlength="120"></div>`).join('')}
            <div class="muted">Het rondje = het goede antwoord.</div>`;
-      return `<div class="card"><div class="qnumh">Vraag ${i + 1}
+      const sum = stm ? '📋 ' + (q.topic || '(geen onderwerp)') : (q.answers[q.correct] || '(nog geen antwoord)');
+      return `<div class="card" data-idx="${i}"><div class="qnumh"><span class="grip" title="Sleep om de volgorde te veranderen">⠿</span>Vraag ${i + 1}
+          <span class="qsum">${esc(sum)}</span>
           <select data-type="${i}" style="width:auto;padding:5px 8px"><option value="choice" ${stm ? '' : 'selected'}>Eén goed antwoord (ABCD)</option><option value="statements" ${stm ? 'selected' : ''}>Stellingen (meerdere waar)</option></select></div>
         <div class="qedit">
-        <div><div class="thumb" style="width:100%">${mediaPreview(q.media, stm ? 'Optioneel: foto/video' : 'Nog geen foto/video')}</div>
-          <input type="file" accept="image/*,video/*" data-f="${i}" style="margin-top:8px;width:100%"><div class="muted" data-up="${i}"></div>
-          ${q.media ? `<button data-qrm="${i}" style="margin-top:6px">Foto/video weg</button>` : ''}</div>
+        <div class="slides">${(q.slides || []).map((m, k, arr) => `<div class="sl"><div class="thumb">${mediaPreview(m, '')}</div>
+            <span class="n">${k + 1}</span>
+            <span class="ctl">${k > 0 ? `<button data-slmv="${i}-${k}--1" title="Eerder">↑</button>` : ''}${k < arr.length - 1 ? `<button data-slmv="${i}-${k}-1" title="Later">↓</button>` : ''}<button data-slrm="${i}-${k}" title="Verwijderen">✕</button></span></div>`).join('')}
+          <label class="addslide">${(q.slides || []).length ? '+ Foto/video toevoegen' : (stm ? '+ Foto/video (optioneel)' : '+ Foto/video toevoegen')}
+            <input type="file" accept="image/*,video/*" multiple data-f="${i}"></label>
+          <div class="muted" data-up="${i}">${(q.slides || []).length > 1 ? (q.slides.length) + ' slides: je klikt er tijdens de vraag doorheen.' : ''}</div></div>
         <div>${body}</div>
         <div class="stack" style="gap:6px">
           <button data-mv="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
@@ -843,21 +962,34 @@
     box.querySelectorAll('[data-tr]').forEach(cb => cb.addEventListener('change', () => {
       const [i, j] = cb.dataset.tr.split('-').map(Number); qs[i].truths = qs[i].truths || [false, false, false, false]; qs[i].truths[j] = cb.checked; markQ(); renderQEdits();
     }));
-    box.querySelectorAll('[data-qrm]').forEach(b => b.addEventListener('click', () => { qs[+b.dataset.qrm].media = null; markQ(); renderQEdits(); }));
+    box.querySelectorAll('[data-slrm]').forEach(b => b.addEventListener('click', () => {
+      const [i, k] = b.dataset.slrm.split('-').map(Number); qs[i].slides.splice(k, 1); markQ(); renderQEdits();
+    }));
+    box.querySelectorAll('[data-slmv]').forEach(b => b.addEventListener('click', () => {
+      const [i, k, d] = b.dataset.slmv.split(/-(?=-?\d)/).map(Number), sl = qs[i].slides; [sl[k], sl[k + d]] = [sl[k + d], sl[k]]; markQ(); renderQEdits();
+    }));
     box.querySelectorAll('[data-a]').forEach(inp => inp.addEventListener('input', () => { const [i, j] = inp.dataset.a.split('-').map(Number); qs[i].answers[j] = inp.value; markQ(); }));
     box.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => { qs[+r.name.slice(1)].correct = +r.value; markQ(); }));
-    box.querySelectorAll('[data-f]').forEach(f => f.addEventListener('change', () => {
-      const i = +f.dataset.f, info = box.querySelector(`[data-up="${i}"]`);
-      upload(f.files[0], p => info.textContent = 'Uploaden… ' + p + '%')
-        .then(d => { qs[i].media = { file: d.file, type: d.type === 'video' ? 'video' : 'image' }; markQ(); renderQEdits(); })
-        .catch(e => info.textContent = 'Mislukt: ' + e.message);
+    box.querySelectorAll('[data-f]').forEach(f => f.addEventListener('change', async () => {
+      // meerdere bestanden tegelijk: één voor één uploaden, in de volgorde van selectie
+      const i = +f.dataset.f, info = box.querySelector(`[data-up="${i}"]`), files = [...f.files];
+      qs[i].slides = qs[i].slides || [];
+      for (const [n, file] of files.entries()) {
+        try {
+          const d = await upload(file, p => info.textContent = `Uploaden ${n + 1}/${files.length}… ${p}%`);
+          qs[i].slides.push({ file: d.file, type: d.type === 'video' ? 'video' : 'image' });
+          markQ();
+        } catch (e) { info.textContent = `Mislukt (${file.name}): ${e.message}`; return; }
+      }
+      renderQEdits();
     }));
     box.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.mv, j = i + +b.dataset.d; [qs[i], qs[j]] = [qs[j], qs[i]]; markQ(); renderQEdits(); }));
+    makeSortable(box, order => { qs = order.map(i => qs[i]); markQ(); renderQEdits(); });
     box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { if (!confirm('Vraag ' + (+b.dataset.del + 1) + ' verwijderen?')) return; qs.splice(+b.dataset.del, 1); markQ(); renderQEdits(); }));
   }
-  $('addQ').addEventListener('click', () => { qs.push({ id: uid(), type: 'choice', topic: '', media: null, answers: ['', '', '', ''], correct: 0, truths: [false, false, false, false] }); markQ(); renderQEdits(); window.scrollTo(0, document.body.scrollHeight); });
+  $('addQ').addEventListener('click', () => { qs.push({ id: uid(), type: 'choice', topic: '', media: null, slides: [], answers: ['', '', '', ''], correct: 0, truths: [false, false, false, false] }); markQ(); renderQEdits(); window.scrollTo(0, document.body.scrollHeight); });
   $('saveQ').addEventListener('click', () => {
-    const bad = qs.findIndex(q => (q.type === 'statements' ? !(q.topic || '').trim() : !q.media) || q.answers.some(a => !a.trim()));
+    const bad = qs.findIndex(q => (q.type === 'statements' ? !(q.topic || '').trim() : !(q.slides || []).length) || q.answers.some(a => !a.trim()));
     if (bad >= 0 && !confirm(`Vraag ${bad + 1} is nog niet compleet. Toch opslaan?`)) return;
     api('/api/admin/questions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(qs) })
       .then(d => { qs = d.questions; dirtyQ = false; $('saveMsg').textContent = 'Opgeslagen ✓'; renderQEdits(); })
@@ -886,7 +1018,7 @@
     box.innerHTML = tl.events.map((e, i) => {
       const team = i % 2 === 0 ? s0 : other(s0);
       const a = e.archive || {};
-      return `<div class="card"><div class="qnumh">Gebeurtenis ${i + 1} <span class="tm ${team}">${TEAM(team)}</span><span class="warn" data-warn="${i}"></span></div>
+      return `<div class="card" data-idx="${i}"><div class="qnumh"><span class="grip" title="Sleep om de volgorde te veranderen">⠿</span>Gebeurtenis ${i + 1} <span class="tm ${team}">${TEAM(team)}</span><span class="qsum">${esc((e.year || '') + ' · ' + (e.title || '(geen titel)'))}</span><span class="warn" data-warn="${i}"></span></div>
         <div class="qedit">
           <div><div class="thumb" style="width:100%">${mediaPreview(e.media, 'Optioneel: foto/video')}</div>
             <input type="file" accept="image/*,video/*" data-ef="${i}" style="margin-top:8px;width:100%"><div class="muted" data-eup="${i}"></div>
@@ -930,6 +1062,7 @@
     box.querySelectorAll('[data-erm]').forEach(b => b.addEventListener('click', () => { tl.events[+b.dataset.erm].media = null; markE(); renderEEdits(); }));
     box.querySelectorAll('[data-arm]').forEach(b => b.addEventListener('click', () => { const a = ensureArch(+b.dataset.arm); a.file = null; a.type = null; markE(); renderEEdits(); }));
     box.querySelectorAll('[data-emv]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.emv, j = i + +b.dataset.d; [tl.events[i], tl.events[j]] = [tl.events[j], tl.events[i]]; markE(); renderEEdits(); }));
+    makeSortable(box, order => { tl.events = order.map(i => tl.events[i]); markE(); renderEEdits(); });
     box.querySelectorAll('[data-edel]').forEach(b => b.addEventListener('click', () => { if (!confirm('Gebeurtenis ' + (+b.dataset.edel + 1) + ' verwijderen?')) return; tl.events.splice(+b.dataset.edel, 1); markE(); renderEEdits(); }));
     checkYears();
   }

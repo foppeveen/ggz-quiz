@@ -232,6 +232,11 @@
   .stmsum { flex-wrap:nowrap; }
   .stmsum span { font-family:var(--font-body); font-weight:700; font-size:2.3vh; white-space:nowrap; }
   .ans.correct .tv.t { background:var(--navy); color:var(--geel); }
+  .slidedots { position:absolute; left:50%; bottom:1.2vh; transform:translateX(-50%); display:flex; gap:.8vw; padding:.8vh 1.2vw; border-radius:3vh; background:rgba(11,42,59,.55); }
+  .slidedots:empty { display:none; }
+  .slidedots i { width:1.4vh; height:1.4vh; border-radius:50%; background:rgba(255,255,255,.45); transition:all .3s; }
+  .slidedots i.on { background:var(--geel); transform:scale(1.35); }
+  .stage.dim .slidedots { display:none; }
 </style>
 </head>
 <body>
@@ -267,6 +272,7 @@
   <div class="stage" id="stage">
     <img id="img" alt="" style="display:none">
     <video id="vid" playsinline style="display:none"></video>
+    <div class="slidedots" id="slidedots"></div>
     <div class="votes" id="votes"></div>
     <div class="clock" id="clock">
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="rgba(0,0,0,.6)" stroke="var(--tegel)" stroke-width="8"/>
@@ -401,6 +407,8 @@
     } else if (s.mode === 'quiz') {
       $('qnum').textContent = `Vraag ${s.qNumber} / ${s.qTotal}`;
       setMedia(s.media);
+      const sd = s.slide || { n: 0, total: 0 };
+      $('slidedots').innerHTML = s.media && sd.total > 1 ? Array.from({ length: sd.total }, (_, k) => `<i class="${k === sd.n - 1 ? 'on' : ''}"></i>`).join('') : '';
       renderTopic(); renderAnswers(); showVotes(); renderResult(); renderStmSum();
     } else {
       setMedia(null);

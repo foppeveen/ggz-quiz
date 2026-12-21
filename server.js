@@ -100,6 +100,7 @@ const game = {
   votes: new Map(),   // spelerId -> letter (quiz) of vakje-nummer (tijdlijn)
   timer: null,
   wRemaining: null,   // ronde 3: resterende ms tijdens pauze
+  slide: 0,           // ronde 1: welke foto/video van de vraag op het scherm staat
 };
 
 let saveTimer = null;
@@ -237,6 +238,7 @@ function computeBonus(stats, isCorrect) {
 
 // ======================= RONDE 1: QUIZ =======================
 const curQ = () => questions[game.qIndex] || null;
+const slidesOf = q => (q && Array.isArray(q.slides) ? q.slides : []);
 
 const isStm = q => !!q && q.type === 'statements';
 // Stellingen: +1 per aangewezen ware stelling, −1 per aangewezen onware, nooit onder 0.
@@ -275,6 +277,7 @@ function quizGoto(index) {
   game.mode = 'quiz';
   game.qIndex = index;
   game.phase = 'media';
+  game.slide = 0;
   game.endsAt = null;
   game.archive = false;
   game.votes.clear();
@@ -554,7 +557,10 @@ function nextStep() {
         if (game.qIndex + 1 < questions.length) quizGoto(game.qIndex + 1);
         else game.phase = 'scores';
         break;
-      case 'media': quizShowAnswers(); break;
+      case 'media':
+        if (game.slide < slidesOf(curQ()).length - 1) game.slide++;
+        else quizShowAnswers();
+        break;
       case 'answers': quizStartCountdown(); break;
       case 'countdown': quizClose(); break;
       case 'closed': quizReveal(); break;
@@ -674,6 +680,14 @@ function handleAction(a, role) {
       break;
     }
 
+    case 'slide': {
+      const n = slidesOf(q).length;
+      if (game.mode !== 'quiz' || !n || ['lobby', 'scores'].includes(game.phase)) return;
+      const to = Number.isInteger(a.index) ? a.index : game.slide + (a.dir > 0 ? 1 : -1);
+      if (to < 0 || to >= n) return;
+      game.slide = to;
+      break;
+    }
     case 'stmPicks': {
       // welke stellingen een podiumteam omhoog hield; null = nog niet ingevoerd
       if (!isStm(q) || !TEAMS.includes(a.team) || game.mode !== 'quiz') return;
@@ -824,7 +838,8 @@ function screenState() {
       qId: q ? q.id : null,
       qType: q ? q.type || 'choice' : null,
       topic: q && isStm(q) && quizShowTopic() ? q.topic : null,
-      media: q && q.media && quizShowTopic() ? { url: '/media/' + q.media.file, type: q.media.type } : null,
+      media: (() => { const m = slidesOf(q)[game.slide]; return m && quizShowTopic() ? { url: '/media/' + m.file, type: m.type } : null; })(),
+      slide: { n: game.slide + 1, total: slidesOf(q).length },
       answers: q && SHOW_ANSWERS.includes(game.phase) ? q.answers : null,
       correct: q && !isStm(q) && game.phase === 'reveal' ? q.correct : null,
       truths: q && isStm(q) && game.phase === 'reveal' ? q.truths : null,
@@ -887,7 +902,8 @@ function hostState() {
     correct: q ? q.correct : null,
     liveStats: quizStats(),
     history,
-    list: questions.map(x => ({ id: x.id, type: x.type || 'choice', topic: x.topic, answers: x.answers, correct: x.correct, truths: x.truths, media: x.media })),
+    slide: game.slide,
+    list: questions.map(x => ({ id: x.id, type: x.type || 'choice', topic: x.topic, answers: x.answers, correct: x.correct, truths: x.truths, media: x.media, slides: slidesOf(x) })),
   };
   // ronde 3 (quizmaster en Commissaris zien het woord altijd, plus de volgende)
   s.wFull = {
@@ -1017,7 +1033,7 @@ app.post('/api/admin/demo', requireAdmin, (req, res) => {
     };
     Object.assign(settings, d.settings || {});
     writeJSON(FILES.settings, settings);
-    questions = d.questions.map(q => cleanQuestion(Object.assign({}, q, { media: media(q.media) })));
+    questions = d.questions.map(q => cleanQuestion(Object.assign({}, q, { media: media(q.media), slides: (q.slides || []).map(media) })));
     writeJSON(FILES.questions, questions);
     timeline = {
       referenceYear: d.timeline.referenceYear, referenceLabel: d.timeline.referenceLabel,
@@ -1109,11 +1125,13 @@ function cleanQuestion(q) {
   while (answers.length < 4) answers.push('');
   const correct = Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3 ? q.correct : 0;
   const truths = [0, 1, 2, 3].map(i => !!(Array.isArray(q.truths) && q.truths[i]));
+  let slides = Array.isArray(q.slides) ? q.slides.map(cleanMedia).filter(Boolean).slice(0, 30) : [];
+  if (!slides.length && q.media) slides = [cleanMedia(q.media)].filter(Boolean);
   return {
     id: String(q.id || crypto.randomUUID()).slice(0, 64),
     type: q.type === 'statements' ? 'statements' : 'choice',
     topic: String(q.topic || '').slice(0, 160),
-    media: cleanMedia(q.media), answers, correct, truths,
+    slides, media: slides[0] || null, answers, correct, truths,
   };
 }
 

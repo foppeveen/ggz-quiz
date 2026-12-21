@@ -53,6 +53,13 @@ Wie de QR-code scant, krijgt eerst een vraag: *Wat wil jij meegeven aan een GGZ 
 5. **Onthullen**: het goede antwoord en per team een staafgrafiek van het publiek.
 6. **Podiumpunten**: ROOD goed / GROEN goed (+1). Klik jij of de Commissaris.
 
+**Meerdere foto's of video's per vraag (slides):** in het beheer voeg je per vraag één of meer foto's of video's toe. Je kunt meerdere bestanden tegelijk selecteren. Met ↑↓ zet je de slides op volgorde en met ✕ haal je er een weg.
+- Tijdens het spel loopt de grote knop eerst door de slides ("Volgende slide 2/3") en toont daarna pas de antwoorden.
+- Met ← → of de knoppen "Vorige/Volgende slide" blader je vrij, ook nog als de antwoorden of het aftellen in beeld zijn.
+- Op het grote scherm laten stipjes zien hoeveel slides er zijn.
+
+**Volgorde slepen:** pak een vraag (of een tijdlijngebeurtenis) bij ⠿ en sleep hem naar zijn nieuwe plek. Dat werkt met muis en met aanraken. Daarna op Opslaan klikken.
+
 Per vraag kies je in het beheer de vorm: **Eén goed antwoord (ABCD)** of **Stellingen (meerdere waar)**.
 
 ### Vorm: stellingen

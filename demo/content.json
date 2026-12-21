@@ -10,7 +10,12 @@
       "id": "demo-q1",
       "type": "choice",
       "media": "demo1.jpg",
-      "answers": ["Een sleutelbos van de nachtdienst", "Een kerstversiering", "Een windorgel", "Een fietsslot"],
+      "answers": [
+        "Een sleutelbos van de nachtdienst",
+        "Een kerstversiering",
+        "Een windorgel",
+        "Een fietsslot"
+      ],
       "correct": 0
     },
     {
@@ -24,14 +29,28 @@
         "Ervaringsdeskundigen spelen een belangrijke rol",
         "Herstelgericht werken is alleen iets voor de kliniek"
       ],
-      "truths": [true, false, true, false]
+      "truths": [
+        true,
+        false,
+        true,
+        false
+      ]
     },
     {
       "id": "demo-q3",
       "type": "choice",
-      "media": "demo2.jpg",
-      "answers": ["Een stethoscoop", "Een koptelefoon", "Een springtouw", "Een tuinslang"],
-      "correct": 0
+      "answers": [
+        "Een stethoscoop",
+        "Een koptelefoon",
+        "Een springtouw",
+        "Een tuinslang"
+      ],
+      "correct": 0,
+      "slides": [
+        "demo2.jpg",
+        "demo4.jpg",
+        "demo-slotvideo.mp4"
+      ]
     },
     {
       "id": "demo-q4",
@@ -44,29 +63,104 @@
         "Collega's zie je alleen tijdens de overdracht",
         "Humor helpt om zware dagen door te komen"
       ],
-      "truths": [false, true, false, true]
+      "truths": [
+        false,
+        true,
+        false,
+        true
+      ]
     }
   ],
   "timeline": {
     "referenceYear": 2011,
     "referenceLabel": "Referentiejaar (halverwege)",
     "events": [
-      { "id": "demo-e1", "title": "Eerste beeldbelconsult (demo)", "year": 2016, "media": null,
-        "archive": { "name": "Anneke, verpleegkundige (demo)", "text": "Ik weet nog dat we de eerste keer alleen elkaars plafond zagen. Nu kan ik me niet meer voorstellen dat het anders ging.", "file": null } },
-      { "id": "demo-e2", "title": "Opening van een nieuwe locatie (demo)", "year": 2002, "media": "demo4.jpg", "archive": null },
-      { "id": "demo-e3", "title": "Start van een herstelacademie (demo)", "year": 2014, "media": null, "archive": null },
-      { "id": "demo-e4", "title": "Invoering van het elektronisch dossier (demo)", "year": 2008, "media": null, "archive": null },
-      { "id": "demo-e5", "title": "Eerste ervaringsdeskundige in vaste dienst (demo)", "year": 2019, "media": null, "archive": null },
-      { "id": "demo-e6", "title": "Fusie tot één organisatie (demo)", "year": 1998, "media": null, "archive": null }
+      {
+        "id": "demo-e1",
+        "title": "Eerste beeldbelconsult (demo)",
+        "year": 2016,
+        "media": null,
+        "archive": {
+          "name": "Anneke, verpleegkundige (demo)",
+          "text": "Ik weet nog dat we de eerste keer alleen elkaars plafond zagen. Nu kan ik me niet meer voorstellen dat het anders ging.",
+          "file": null
+        }
+      },
+      {
+        "id": "demo-e2",
+        "title": "Opening van een nieuwe locatie (demo)",
+        "year": 2002,
+        "media": "demo4.jpg",
+        "archive": null
+      },
+      {
+        "id": "demo-e3",
+        "title": "Start van een herstelacademie (demo)",
+        "year": 2014,
+        "media": null,
+        "archive": null
+      },
+      {
+        "id": "demo-e4",
+        "title": "Invoering van het elektronisch dossier (demo)",
+        "year": 2008,
+        "media": null,
+        "archive": null
+      },
+      {
+        "id": "demo-e5",
+        "title": "Eerste ervaringsdeskundige in vaste dienst (demo)",
+        "year": 2019,
+        "media": null,
+        "archive": null
+      },
+      {
+        "id": "demo-e6",
+        "title": "Fusie tot één organisatie (demo)",
+        "year": 1998,
+        "media": null,
+        "archive": null
+      }
     ]
   },
   "words": {
     "durationSeconds": 120,
     "finalVideo": "demo-slotvideo.mp4",
-    "words": ["Luisteren", "Vertrouwen", "Collega", "Koffie", "Herstel", "Familie", "Geduld", "Humor", "Aandacht", "Samen",
-              "Gesprek", "Hoop", "Nachtdienst", "Teamoverleg", "Ervaring", "Glimlach", "Moed", "Hand", "Thuis", "Toekomst"]
+    "words": [
+      "Luisteren",
+      "Vertrouwen",
+      "Collega",
+      "Koffie",
+      "Herstel",
+      "Familie",
+      "Geduld",
+      "Humor",
+      "Aandacht",
+      "Samen",
+      "Gesprek",
+      "Hoop",
+      "Nachtdienst",
+      "Teamoverleg",
+      "Ervaring",
+      "Glimlach",
+      "Moed",
+      "Hand",
+      "Thuis",
+      "Toekomst"
+    ]
   },
-  "themes": ["Vertrouwen", "Menselijkheid", "Innovatie", "Samenwerken", "Aandacht", "Luisteren", "Moed", "Ontwikkeling", "Verbinding", "Hoop"],
+  "themes": [
+    "Vertrouwen",
+    "Menselijkheid",
+    "Innovatie",
+    "Samenwerken",
+    "Aandacht",
+    "Luisteren",
+    "Moed",
+    "Ontwikkeling",
+    "Verbinding",
+    "Hoop"
+  ],
   "messages": [
     "Blijf nieuwsgierig naar het verhaal achter de diagnose.",
     "Luister meer dan je praat. Dat is het halve werk.",
