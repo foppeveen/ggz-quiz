@@ -576,9 +576,8 @@
   }
 
   function showVotes() {
-    const on = state && state.mode === 'quiz' && ['countdown', 'closed'].includes(state.phase);
-    $('votes').classList.toggle('on', !!on);
-    if (on) $('votes').textContent = `${state.voteCount} stemmen uit de zaal`;
+    // het aantal stemmen staat bewust niet meer op het grote scherm
+    $('votes').classList.remove('on');
   }
 
   // ABCD-onthulling: stap 0 = alleen goede antwoord, stap 1 = lege grafieken (grijs, pulserend), stap 2 = echte stemmen
