@@ -216,7 +216,7 @@
           <button data-a="wReady">Terug naar start</button>
         </div>
         <div class="row">
-          <button data-a="scores">Scorebord</button>
+          <button id="scoreToggle" title="Sneltoets: S">📊 Stand tonen</button>
           <button data-a="lobby">Lobby / QR</button>
         </div>
         <div class="row" id="slideRow" style="display:none">
@@ -475,6 +475,12 @@
   let lock = false;
   function next() { if (lock || $('nextBtn').disabled) return; lock = true; setTimeout(() => lock = false, 600); act({ type: 'next' }); }
   $('nextBtn').addEventListener('click', next);
+  $('scoreToggle').addEventListener('click', () => act({ type: 'toggleScores' }));
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'KeyS' || e.metaKey || e.ctrlKey || !$('tab-spel').classList.contains('on')) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    e.preventDefault(); act({ type: 'toggleScores' });
+  });
   document.querySelectorAll('[data-sl]').forEach(b => b.addEventListener('click', () => act({ type: 'slide', dir: +b.dataset.sl })));
   document.addEventListener('keydown', e => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.code) || !$('tab-spel').classList.contains('on') || !st || st.mode !== 'quiz') return;
@@ -616,6 +622,8 @@
     $('phase').textContent = PHASE_NL[s.phase] || s.phase;
     const [lbl, dis] = nextLabel(s);
     setNextBtn(lbl, nextPreview(s)); $('nextBtn').disabled = dis;
+    $('scoreToggle').textContent = s.showScores ? '📊 Stand verbergen' : '📊 Stand tonen';
+    $('scoreToggle').classList.toggle('on', !!s.showScores);
     $('sRood').textContent = s.scores.rood; $('sGroen').textContent = s.scores.groen;
     const words = s.mode === 'words', tlm = s.mode === 'timeline', thm = s.mode === 'themes';
     for (const id of ['quizBtns', 'quizCur', 'quizLive', 'podBox']) $(id).style.display = quiz ? '' : 'none';

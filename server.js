@@ -102,6 +102,7 @@ const game = {
   wRemaining: null,   // ronde 3: resterende ms tijdens pauze
   slide: 0,           // ronde 1: welke foto/video van de vraag op het scherm staat (binnen de huidige groep)
   afterShown: false,  // ronde 1: zijn de slides ná de antwoorden al getoond?
+  showScores: false,  // tussenstand als laag over het grote scherm (aan/uit door de quizmaster)
 };
 
 let saveTimer = null;
@@ -542,6 +543,7 @@ function thReveal(theme) {
 
 // ======================= stappen =======================
 function nextStep() {
+  game.showScores = false; // de grote knop haalt de tussenstand altijd weg
   if (game.mode === 'themes') {
     const order = ['th-pick', 'th-locked', 'th-read', 'th-closing', 'scores'];
     if (['lobby'].includes(game.phase)) game.phase = 'th-pick';
@@ -652,6 +654,7 @@ function handleAction(a, role) {
       if (game.mode === 'words') game.phase = 'w-ready';
       saveState();
       break;
+    case 'toggleScores': game.showScores = typeof a.show === 'boolean' ? a.show : !game.showScores; break;
     case 'scores': if (game.phase === 'w-play') wPause(); clearTimeout(game.timer); game.phase = 'scores'; game.endsAt = null; game.archive = false; break;
     case 'lobby': if (game.phase === 'w-play') wPause(); clearTimeout(game.timer); game.phase = 'lobby'; game.endsAt = null; game.archive = false; break;
     case 'adjust':
@@ -833,6 +836,7 @@ function baseState() {
     countdownSeconds: settings.countdownSeconds,
     round: game.round,
     scores: scores(),
+    showScores: game.showScores,
   };
 }
 

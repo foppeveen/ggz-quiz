@@ -232,6 +232,14 @@
   .stmsum { flex-wrap:nowrap; }
   .stmsum span { font-family:var(--font-body); font-weight:700; font-size:2.3vh; white-space:nowrap; }
   .ans.correct .tv.t { background:var(--navy); color:var(--geel); }
+  /* tussenstand als laag: verschijnt en verdwijnt zonder dat de vraag eronder verandert */
+  .scoreov { position:fixed; inset:0; z-index:40; background:var(--navy); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4vh;
+             opacity:0; visibility:hidden; transition:opacity .45s, visibility .45s; }
+  .scoreov.on { opacity:1; visibility:visible; }
+  .scoreov > *:not(.friemels) { position:relative; }
+  .scoreov h1 { font-size:8vh; margin:0; }
+  .scoreov .bigscores div { transform:scale(.9); transition:transform .5s cubic-bezier(.2,1.3,.4,1); }
+  .scoreov.on .bigscores div { transform:none; }
   /* geen vraagnummer en geen totaalscore in beeld tijdens het spel; de stand komt alleen op het scorebord */
   #qnum, #tlnum, .topbar .mini { visibility:hidden; }
   /* foto/video-fase: beeld schermvullend (zonder rand), lege ruimte = friemel-achtergrond */
@@ -333,6 +341,15 @@
     <div style="background:var(--groen)"><span>GROEN</span><i class="sG" style="font-style:normal">0</i></div>
   </div>
 </section>
+<div class="scoreov" id="scoreov">
+  <div class="friemels" style="--f-size:110vw;--f-opacity:.42"></div>
+  <img src="/brand/logo-wit.webp" alt="" style="height:20vh;position:relative">
+  <h1>Tussenstand</h1>
+  <div class="bigscores">
+    <div style="background:var(--rood)"><span>ROOD</span><i class="sR" style="font-style:normal">0</i></div>
+    <div style="background:var(--groen)"><span>GROEN</span><i class="sG" style="font-style:normal">0</i></div>
+  </div>
+</div>
 <div class="conn" id="conn"></div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -393,6 +410,7 @@
     document.title = s.title + ' – groot scherm';
     $('nRood').textContent = s.sizes.rood; $('nGroen').textContent = s.sizes.groen;
     if (s.futureYear) futureYear = s.futureYear;
+    $('scoreov').classList.toggle('on', !!s.showScores && s.phase !== 'scores' && s.phase !== 'lobby');
     showMsgCount(s.msgCount || 0);
     document.querySelectorAll('.sR').forEach(e => e.textContent = s.scores.rood);
     document.querySelectorAll('.sG').forEach(e => e.textContent = s.scores.groen);
