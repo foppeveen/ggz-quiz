@@ -139,6 +139,8 @@
   button.pri { box-shadow:0 2px 0 rgba(0,0,0,.12); }
   #nextBtn, .scorebox .n, .timer, .pts .v { font-family:var(--font-display); font-weight:400; }
   #nextBtn { font-size:26px; letter-spacing:.01em; }
+  #scoreToggle { width:100%; margin-top:10px; padding:12px; font-size:17px; }
+  #scoreToggle.on { background:var(--geel); border-color:var(--geel); color:var(--navy); }
   /* volgende-knop met voorbeeld van de volgende foto/video */
   #nextBtn.prev { display:flex; align-items:center; gap:18px; padding:12px 18px; text-align:left; }
   #nextBtn .nbthumb { flex:0 0 auto; width:240px; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:var(--navy-deep); box-shadow:0 0 0 3px rgba(255,255,255,.35); position:relative; }
@@ -216,7 +218,6 @@
           <button data-a="wReady">Terug naar start</button>
         </div>
         <div class="row">
-          <button id="scoreToggle" title="Sneltoets: S">📊 Stand tonen</button>
           <button data-a="lobby">Lobby / QR</button>
         </div>
         <div class="row" id="slideRow" style="display:none">
@@ -264,6 +265,7 @@
           <div style="background:var(--groen)">GROEN<div class="n" id="sGroen">0</div>
             <div class="row" style="justify-content:center"><button data-adj="groen" data-d="-1">−1</button><button data-adj="groen" data-d="1">+1</button></div></div>
         </div>
+        <button id="scoreToggle" title="Sneltoets: S">📊 Stand tonen op groot scherm</button>
         <div id="podBox">
           <h2 style="margin-top:14px">Podiumteam goed bij deze vraag?</h2>
           <div class="row">
@@ -622,7 +624,7 @@
     $('phase').textContent = PHASE_NL[s.phase] || s.phase;
     const [lbl, dis] = nextLabel(s);
     setNextBtn(lbl, nextPreview(s)); $('nextBtn').disabled = dis;
-    $('scoreToggle').textContent = s.showScores ? '📊 Stand verbergen' : '📊 Stand tonen';
+    $('scoreToggle').textContent = s.showScores ? '📊 Stand verbergen van groot scherm' : '📊 Stand tonen op groot scherm';
     $('scoreToggle').classList.toggle('on', !!s.showScores);
     $('sRood').textContent = s.scores.rood; $('sGroen').textContent = s.scores.groen;
     const words = s.mode === 'words', tlm = s.mode === 'timeline', thm = s.mode === 'themes';
