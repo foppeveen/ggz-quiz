@@ -1090,8 +1090,7 @@
             <button class="slwhen ${m.after ? 'on' : ''}" data-slaf="${i}-${k}" title="Wanneer komt deze slide in beeld?">${m.after ? 'Ná de antwoorden' : 'Vóór de antwoorden'}</button></div>`).join('')}
           <label class="addslide">${(q.slides || []).length ? '+ Foto/video toevoegen' : (stm ? '+ Foto/video (optioneel)' : '+ Foto/video toevoegen')}
             <input type="file" accept="image/*,video/*" multiple data-f="${i}"></label>
-          <div class="muted" data-up="${i}">${(() => { const sl = q.slides || [], na = sl.filter(m => m.after).length;
-            return sl.length ? `${sl.length - na} vóór de antwoorden${na ? `, ${na} ná het stemmen (vóór de uitslag)` : ''}. Tik op de knop onder een slide om te wisselen.` : ''; })()}</div></div>
+          <div class="muted" data-up="${i}"></div></div>
         <div>${body}</div>
         <div class="stack" style="gap:6px">
           <button data-mv="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
