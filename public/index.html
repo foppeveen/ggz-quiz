@@ -163,8 +163,15 @@
     });
   }
 
+  // alleen opnieuw opbouwen als er echt iets verandert (voorkomt knipperen bij elke update)
+  let lastHtml = null, lastFirst = null;
+  function setMain(h) {
+    if (h === lastHtml && lastFirst && lastFirst.parentNode === $main) return;
+    $main.innerHTML = h; lastHtml = h; lastFirst = $main.firstChild;
+  }
+
   function bind() {
-    $main.querySelectorAll('button.ans:not([disabled])').forEach(b => b.addEventListener('click', () => {
+    $main.querySelectorAll('button.ans:not([disabled])').forEach(b => { if (b._bound) return; b._bound = true; b.addEventListener('click', () => {
       if (b.dataset.t !== undefined) {
         // stellingen: aan/uit zetten en de complete set versturen
         const cur = Array.isArray(myVote) ? myVote : [];
@@ -172,7 +179,7 @@
         const next = cur.includes(L) ? cur.filter(x => x !== L) : LETTERS.filter(x => x === L || cur.includes(x));
         vote(next.length ? next : null, next);
       } else vote(b.dataset.l !== undefined ? b.dataset.l : Number(b.dataset.s));
-    }));
+    }); });
   }
 
   function scoresHtml(s) {
@@ -217,6 +224,7 @@
   function stmButtons(enabled) {
     const s = state, picks = Array.isArray(myVote) ? myVote : [];
     return '<div class="grid">' + s.answers.map((a, i) => {
+      if (a === null) return '';   // deze stelling is nog niet getoond
       const L = LETTERS[i], on = picks.includes(L);
       const cls = ['ans'];
       if (on) cls.push('sel');
@@ -261,7 +269,7 @@
         break;
       }
     }
-    $main.innerHTML = html;
+    setMain(html);
   }
 
   function renderQuiz() {
@@ -291,7 +299,7 @@
         break;
       }
     }
-    $main.innerHTML = html;
+    setMain(html);
   }
 
   function resultHtml(voted, good, line, bonus) {
@@ -371,7 +379,7 @@
         break;
       }
     }
-    $main.innerHTML = html;
+    setMain(html);
   }
 
   function tick() {

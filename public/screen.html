@@ -418,7 +418,9 @@
     document.querySelectorAll('.sG').forEach(e => e.textContent = s.scores.groen);
 
     document.body.classList.toggle('feest', ['lobby', 'scores', 'w-ready', 'w-collage', 'tl-board', 'th-pick', 'th-locked'].includes(s.phase) || (s.mode === 'quiz' && ['media', 'after'].includes(s.phase)));
-    $('game').classList.toggle('full', s.mode === 'quiz' && (s.phase === 'after' || (s.phase === 'media' && s.qType !== 'statements')) && !!s.media);
+    const wantFull = s.mode === 'quiz' && (s.phase === 'after' || (s.phase === 'media' && s.qType !== 'statements')) && !!s.media;
+    const flipFrom = wantFull !== $('game').classList.contains('full') && s.media && s.media.url === mediaUrl ? mediaBox() : null;
+    $('game').classList.toggle('full', wantFull);
     document.body.classList.toggle('donker', ['th-read', 'th-closing'].includes(s.phase));
     if (s.phase === 'lobby') { show('lobby'); $('qr').src = '/qr.svg?t=' + Date.now(); }
     else if (s.phase === 'scores') show('scores');
@@ -445,6 +447,7 @@
       renderTimeline();
     }
     renderArchive();
+    if (flipFrom) flipMedia(flipFrom);
 
     const key = s.mode + '|' + s.phase + '|' + (s.qNumber || (s.tl && s.tl.number));
     if (key !== prevKey) onPhase(false);
@@ -452,6 +455,31 @@
   }
 
   // ======================= ronde 1 =======================
+  // Rechthoek van het zichtbare beeld zelf (binnen object-fit: contain)
+  function mediaBox() {
+    const el = [$('img'), $('vid')].find(e => e.style.display !== 'none' && e.offsetWidth);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const nw = el.naturalWidth || el.videoWidth, nh = el.naturalHeight || el.videoHeight;
+    if (!nw || !nh || !r.width || !r.height) return null;
+    const sc = Math.min(r.width / nw, r.height / nh);
+    return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: nw * sc };
+  }
+  // Beeld vloeiend laten meeschalen als de indeling wisselt (volledig scherm <-> met antwoorden)
+  function flipMedia(from) {
+    const to = mediaBox();
+    if (!to || to.el !== from.el) return;
+    const el = to.el, k = from.w / to.w, dx = from.cx - to.cx, dy = from.cy - to.cy;
+    if (Math.abs(k - 1) < .01 && Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    el.style.transition = 'none';
+    el.style.transformOrigin = '50% 50%';
+    el.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
+    el.getBoundingClientRect();
+    el.style.transition = 'transform .5s cubic-bezier(.3,.8,.3,1), filter .4s';
+    el.style.transform = '';
+    setTimeout(() => { el.style.transition = ''; }, 550);
+  }
+
   function setMedia(m) {
     const img = $('img'), vid = $('vid');
     const url = m ? m.url : null;

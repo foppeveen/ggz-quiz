@@ -300,13 +300,13 @@ function quizShowAnswers(all) {
   clearTimeout(game.timer);
   game.phase = 'answers';
   game.endsAt = null;
-  game.shownAns = all || isStm(q) ? [true, true, true, true] : [true, false, false, false];
+  game.shownAns = q.answers.map((_, i) => !!all || i === 0);
 }
 // één antwoord in of uit beeld (quizmaster klikt op vakje A/B/C/D); vanuit de foto-fase start dit de antwoordfase
 function quizToggleAnswer(i) {
   const q = curQ();
-  if (!q || isStm(q) || !Number.isInteger(i) || i < 0 || i > 3) return;
-  if (game.phase === 'media') { quizShowAnswers(false); game.shownAns = [false, false, false, false]; }
+  if (!q || !Number.isInteger(i) || i < 0 || i >= q.answers.length) return;
+  if (game.phase === 'media') { quizShowAnswers(false); game.shownAns = q.answers.map(() => false); }
   if (game.phase !== 'answers') return;
   game.shownAns[i] = !game.shownAns[i];
 }
@@ -314,7 +314,7 @@ const visibleAnswers = q => q.answers.map((a, i) => (game.phase !== 'answers' ||
 function quizStartCountdown() {
   if (!curQ()) return;
   clearTimeout(game.timer);
-  game.shownAns = [true, true, true, true];
+  game.shownAns = curQ().answers.map(() => true);
   game.votes.clear();
   game.round++;
   game.phase = 'countdown';
@@ -940,7 +940,7 @@ function hostState() {
     correct: q ? q.correct : null,
     liveStats: quizStats(),
     history,
-    shownAns: game.phase === 'answers' ? game.shownAns : [0, 1, 2, 3].map(() => SHOW_ANSWERS.includes(game.phase)),
+    shownAns: game.phase === 'answers' ? game.shownAns : (q ? q.answers : []).map(() => SHOW_ANSWERS.includes(game.phase)),
     slide: Math.max(0, Math.min(game.slide, curSlides(curQ()).length - 1)),
     slideGroup: curSlides(curQ()).map(m => ({ file: m.file, type: m.type })),
     list: questions.map(x => ({ id: x.id, type: x.type || 'choice', topic: x.topic, answers: x.answers, correct: x.correct, truths: x.truths, media: x.media, slides: slidesOf(x) })),

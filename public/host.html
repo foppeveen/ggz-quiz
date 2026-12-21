@@ -618,14 +618,22 @@
   // vier vakjes onder de grote knop (alleen bij één-goed-antwoord-vragen)
   function renderAnsTiles(s) {
     const box = $('ansTiles'), q = s.quiz, item = s.mode === 'quiz' ? q.list[q.qNumber - 1] : null;
-    if (!item || item.type === 'statements' || ['lobby', 'scores'].includes(s.phase)) { box.innerHTML = ''; return; }
+    if (!item || ['lobby', 'scores'].includes(s.phase)) { box.innerHTML = ''; box.dataset.k = ''; return; }
+    const stm = item.type === 'statements', good = i => stm ? !!(item.truths || [])[i] : i === item.correct;
     const clickable = ['media', 'answers'].includes(s.phase);
-    box.innerHTML = item.answers.map((a, i) => {
-      const on = !!(q.shownAns || [])[i];
-      return `<button class="anstile ${on ? 'on' : ''} ${i === item.correct ? 'ok' : ''}" data-ans="${i}" ${clickable ? '' : 'disabled'}
-        title="${clickable ? (on ? 'Klik om dit antwoord weer weg te halen' : 'Klik om dit antwoord in beeld te zetten') : ''}"><span class="L">${LETTERS[i]}</span><span class="t">${esc(a || '')}</span></button>`;
-    }).join('');
-    box.querySelectorAll('[data-ans]').forEach(b => b.addEventListener('click', () => act({ type: 'showAnswer', index: +b.dataset.ans })));
+    // vakjes één keer per vraag opbouwen, daarna alleen bijwerken (geen knipperen)
+    const key = item.id + '|' + item.answers.join('|') + '|' + item.correct + '|' + (item.truths || []).join(',');
+    if (box.dataset.k !== key) {
+      box.dataset.k = key;
+      box.innerHTML = item.answers.map((a, i) => `<button class="anstile ${good(i) ? 'ok' : ''}" data-ans="${i}"><span class="L">${LETTERS[i]}</span><span class="t">${esc(a || '')}</span></button>`).join('');
+      box.querySelectorAll('[data-ans]').forEach(b => b.addEventListener('click', () => act({ type: 'showAnswer', index: +b.dataset.ans })));
+    }
+    box.querySelectorAll('[data-ans]').forEach(b => {
+      const on = !!(q.shownAns || [])[+b.dataset.ans];
+      b.classList.toggle('on', on);
+      b.disabled = !clickable;
+      b.title = clickable ? (on ? 'Klik om dit antwoord weer weg te halen' : 'Klik om dit antwoord in beeld te zetten') : '';
+    });
   }
   function setNextBtn(lbl, pv) {
     const btn = $('nextBtn');
@@ -685,8 +693,13 @@
     const th = $('thumb');
     let nav = $('slidenav');
     if (!nav) { nav = document.createElement('div'); nav.id = 'slidenav'; nav.className = 'slidenav'; th.parentElement.after(nav); }
-    nav.innerHTML = slides.length > 1 ? slides.map((m, k) => `<button class="st ${k === q.slide ? 'on' : ''}" data-goslide="${k}" title="Slide ${k + 1}">${m.type === 'video' ? `<video src="/media/${esc(m.file)}" muted preload="metadata"></video>` : `<img src="/media/${esc(m.file)}">`}</button>`).join('') : '';
-    nav.querySelectorAll('[data-goslide]').forEach(b => b.addEventListener('click', () => act({ type: 'slide', index: +b.dataset.goslide })));
+    const navKey = slides.length > 1 ? slides.map(m => m.file).join('|') : '';
+    if (nav.dataset.k !== navKey) {   // alleen opnieuw opbouwen als de slides veranderen (video's zouden knipperen)
+      nav.dataset.k = navKey;
+      nav.innerHTML = slides.length > 1 ? slides.map((m, k) => `<button class="st" data-goslide="${k}" title="Slide ${k + 1}">${m.type === 'video' ? `<video src="/media/${esc(m.file)}" muted preload="metadata"></video>` : `<img src="/media/${esc(m.file)}">`}</button>`).join('') : '';
+      nav.querySelectorAll('[data-goslide]').forEach(b => b.addEventListener('click', () => act({ type: 'slide', index: +b.dataset.goslide })));
+    }
+    nav.querySelectorAll('[data-goslide]').forEach(b => b.classList.toggle('on', +b.dataset.goslide === q.slide));
     if (!item) { th.textContent = 'geen vraag'; th.dataset.k = ''; $('alist').innerHTML = ''; }
     else {
       const m = cur, key = m ? m.file : '';
@@ -696,7 +709,7 @@
       }
       $('alist').innerHTML = item.type === 'statements'
         ? `<li style="background:none;padding:0 0 4px"><b>Onderwerp:</b> ${esc(item.topic || '')}</li>` +
-          item.answers.map((a, i) => `<li class="${item.truths[i] ? 'ok' : ''}"><b>${LETTERS[i]}</b> ${esc(a)} <span class="muted">${item.truths[i] ? '· WAAR' : '· niet waar'}</span></li>`).join('')
+          item.answers.map((a, i) => `<li class="${item.truths[i] ? 'ok' : ''}" style="${!(q.shownAns || [])[i] && ['media', 'answers'].includes(s.phase) ? 'opacity:.45' : ''}"><b>${LETTERS[i]}</b> ${esc(a)} <span class="muted">${item.truths[i] ? '· WAAR' : '· niet waar'}</span></li>`).join('')
         : item.answers.map((a, i) => `<li class="${i === item.correct ? 'ok' : ''}" style="${!(q.shownAns || [])[i] && ['media', 'answers'].includes(s.phase) ? 'opacity:.45' : ''}" title="${!(q.shownAns || [])[i] && ['media', 'answers'].includes(s.phase) ? 'Nog niet in beeld' : ''}"><b>${LETTERS[i]}</b> ${esc(a)}${i === item.correct ? ' ✓' : ''}</li>`).join('');
     }
     const h = item ? q.history[item.id] : null;
