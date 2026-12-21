@@ -204,6 +204,7 @@
   // ---------------- ronde 1 ----------------
   function answerButtons(enabled) {
     return '<div class="grid">' + state.answers.map((a, i) => {
+      if (a === null) return '';   // dit antwoord is nog niet getoond
       const L = LETTERS[i];
       const cls = ['ans'];
       if (myVote === L) cls.push('sel');

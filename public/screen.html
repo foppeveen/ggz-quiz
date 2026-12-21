@@ -45,6 +45,8 @@
   .ans.correct { border-color:var(--gold); background:var(--geel); }
   .ans.correct .l { background:var(--gold); color:var(--navy); }
   .ans.wrong { animation:none; opacity:.3; }
+  .ans.wait { visibility:hidden; animation:none; }
+  .answers.single .ans { animation-delay:0s !important; }
   @keyframes pop { from { transform:scale(.92); opacity:0; } to { transform:none; opacity:1; } }
   .ans:nth-child(2){animation-delay:.08s} .ans:nth-child(3){animation-delay:.16s} .ans:nth-child(4){animation-delay:.24s}
   /* stellingen */
@@ -483,11 +485,21 @@
     if (!s.answers) { box.classList.add('hidden'); box.innerHTML = ''; answersKey = null; return; }
     box.classList.remove('hidden');
     box.classList.toggle('stm', stm);
-    const key = s.qId + '|' + s.answers.join('|');
+    // vakken één keer per vraag opbouwen; antwoorden die nog niet getoond zijn blijven onzichtbaar (vaste plek)
+    const key = s.qId + '|' + s.answers.length;
     if (key !== answersKey) {
       answersKey = key;
-      box.innerHTML = s.answers.map((a, i) => `<div class="ans" data-i="${i}"><span class="l">${LETTERS[i]}</span><span class="txt">${esc(a)}</span><span class="meta"></span></div>`).join('');
+      box.innerHTML = s.answers.map((a, i) => `<div class="ans wait" data-i="${i}"><span class="l">${LETTERS[i]}</span><span class="txt"></span><span class="meta"></span></div>`).join('');
     }
+    let fresh = 0;
+    box.querySelectorAll('.ans').forEach(el => {
+      const a = s.answers[+el.dataset.i], t = el.querySelector('.txt');
+      if (a === null || a === undefined) { el.classList.add('wait'); return; }
+      if (t.textContent !== a) t.textContent = a;
+      if (el.classList.contains('wait')) { el.classList.remove('wait'); fresh++; }
+    });
+    box.classList.toggle('single', fresh === 1);
+    if (fresh === 1 && s.phase === 'answers') beep(740, .12, .08);
     box.querySelectorAll('.ans').forEach(el => {
       const i = +el.dataset.i, meta = el.querySelector('.meta');
       if (stm) {

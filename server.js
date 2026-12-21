@@ -103,6 +103,7 @@ const game = {
   slide: 0,           // ronde 1: welke foto/video van de vraag op het scherm staat (binnen de huidige groep)
   afterShown: false,  // ronde 1: zijn de slides ná de antwoorden al getoond?
   showScores: false,  // tussenstand als laag over het grote scherm (aan/uit door de quizmaster)
+  answersShown: 0,    // ronde 1 (één goed antwoord): hoeveel antwoorden er al in beeld zijn, één per klik
 };
 
 let saveTimer = null;
@@ -286,19 +287,26 @@ function quizGoto(index) {
   game.phase = 'media';
   game.slide = 0;
   game.afterShown = false;
+  game.answersShown = 0;
   game.endsAt = null;
   game.archive = false;
   game.votes.clear();
 }
-function quizShowAnswers() {
-  if (!curQ()) return;
+// all = true: alle antwoorden tegelijk. Anders komt bij één-goed-antwoord-vragen eerst alleen A in beeld
+// en zet elke klik op de grote knop het volgende antwoord erbij. Stellingen komen altijd tegelijk.
+function quizShowAnswers(all) {
+  const q = curQ();
+  if (!q) return;
   clearTimeout(game.timer);
   game.phase = 'answers';
   game.endsAt = null;
+  game.answersShown = all || isStm(q) ? 4 : 1;
 }
+const visibleAnswers = q => q.answers.map((a, i) => (game.phase !== 'answers' || i < game.answersShown ? a : null));
 function quizStartCountdown() {
   if (!curQ()) return;
   clearTimeout(game.timer);
+  game.answersShown = 4;
   game.votes.clear();
   game.round++;
   game.phase = 'countdown';
@@ -574,7 +582,10 @@ function nextStep() {
         if (game.slide < slidesAfter(curQ()).length - 1) game.slide++;
         else quizReveal();
         break;
-      case 'answers': quizStartCountdown(); break;
+      case 'answers':
+        if (game.answersShown < 4) game.answersShown++;
+        else quizStartCountdown();
+        break;
       case 'countdown': quizClose(); break;
       case 'closed':
         if (slidesAfter(curQ()).length) { game.phase = 'after'; game.slide = 0; game.afterShown = true; }
@@ -683,7 +694,7 @@ function handleAction(a, role) {
     // ronde 1
     case 'goto': quizGoto(Number(a.index)); break;
     case 'prev': quizGoto(game.qIndex - 1); break;
-    case 'showAnswers': quizShowAnswers(); break;
+    case 'showAnswers': quizShowAnswers(true); break;
     case 'startCountdown': quizStartCountdown(); break;
     case 'stopVoting': quizClose(); break;
     case 'reveal': quizReveal(); break;
@@ -858,7 +869,7 @@ function screenState() {
       topic: q && isStm(q) && quizShowTopic() ? q.topic : null,
       media: (() => { const g = curSlides(q), m = g[Math.min(game.slide, g.length - 1)]; return m && quizShowTopic() ? { url: '/media/' + m.file, type: m.type } : null; })(),
       slide: { n: Math.min(game.slide, curSlides(q).length - 1) + 1, total: curSlides(q).length, after: game.phase === 'after' },
-      answers: q && SHOW_ANSWERS.includes(game.phase) ? q.answers : null,
+      answers: q && SHOW_ANSWERS.includes(game.phase) ? visibleAnswers(q) : null,
       correct: q && !isStm(q) && game.phase === 'reveal' ? q.correct : null,
       truths: q && isStm(q) && game.phase === 'reveal' ? q.truths : null,
       result: quizResult(q),
@@ -882,7 +893,7 @@ function playerState() {
       qNumber: game.qIndex + 1,
       qType: q ? q.type || 'choice' : null,
       topic: q && isStm(q) && quizShowTopic() ? q.topic : null,
-      answers: q && SHOW_ANSWERS.includes(game.phase) ? q.answers : null,
+      answers: q && SHOW_ANSWERS.includes(game.phase) ? visibleAnswers(q) : null,
       correct: q && !isStm(q) && game.phase === 'reveal' ? q.correct : null,
       truths: q && isStm(q) && game.phase === 'reveal' ? q.truths : null,
       bonus: r ? r.bonus : null,
@@ -920,6 +931,7 @@ function hostState() {
     correct: q ? q.correct : null,
     liveStats: quizStats(),
     history,
+    answersShown: game.phase === 'answers' ? game.answersShown : (SHOW_ANSWERS.includes(game.phase) ? 4 : 0),
     slide: Math.max(0, Math.min(game.slide, curSlides(curQ()).length - 1)),
     slideGroup: curSlides(curQ()).map(m => ({ file: m.file, type: m.type })),
     list: questions.map(x => ({ id: x.id, type: x.type || 'choice', topic: x.topic, answers: x.answers, correct: x.correct, truths: x.truths, media: x.media, slides: slidesOf(x) })),
