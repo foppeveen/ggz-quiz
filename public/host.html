@@ -146,7 +146,7 @@
   /* bovenbalk verbergen (alleen de quizmaster-bediening in beeld) */
   body.nobar header { display:none; }
   .barHide { position:absolute !important; top:10px; right:12px; z-index:3; padding:6px 12px; font-size:14px; border-radius:10px; background:#fff; color:var(--navy); border:none; }
-  .logoBtn { padding:6px 12px; font-size:14px; white-space:nowrap; }
+  .logoBtn { width:100%; margin-top:10px; padding:14px; font-size:18px; }
   .logoBtn.on { background:var(--geel); border-color:var(--geel); color:var(--navy); }
   .barBtn { display:none; padding:6px 12px; font-size:14px; white-space:nowrap; }
   body.nobar .barBtn { display:inline-block; }
@@ -238,7 +238,6 @@
         </div>
         <div class="phaserow"><span class="phase" id="phase">lobby</span> <b id="qLabel" style="margin-left:8px"></b>
           <span class="sp"></span><span class="warn" id="barWarn"></span>
-          <button id="logoBtn" class="logoBtn" title="Logo op het grote scherm tonen of weghalen (sneltoets L)">🖼 Logo op scherm</button>
           <button id="barBtn" class="barBtn" title="Bovenbalk met beheer (vragen, tijdlijn, instellingen) tonen">⚙ Beheer</button></div>
         <button class="pri" id="nextBtn">Start</button>
         <div class="anstiles" id="ansTiles"></div>
@@ -310,6 +309,7 @@
             <div class="row" style="justify-content:center"><button data-adj="groen" data-d="-1">−1</button><button data-adj="groen" data-d="1">+1</button></div></div>
           <button id="scoreHide" class="scoreov" hidden>Stand verbergen<small>staat nu op het grote scherm</small></button>
         </div>
+        <button id="logoBtn" class="logoBtn" title="Logo op het grote scherm tonen of weghalen (sneltoets L)">🖼 Logo op groot scherm</button>
         <div id="podBox">
           <h2 style="margin-top:14px">Podiumteam goed bij deze vraag?</h2>
           <div class="row">
@@ -718,7 +718,7 @@
     renderAnsTiles(s);
     $('scoreHide').hidden = !s.showScores;
     $('logoBtn').classList.toggle('on', !!s.showLogo);
-    $('logoBtn').textContent = s.showLogo ? '🖼 Logo weghalen' : '🖼 Logo op scherm';
+    $('logoBtn').textContent = s.showLogo ? '🖼 Logo weghalen van groot scherm' : '🖼 Logo op groot scherm';
     $('sRood').textContent = s.scores.rood; $('sGroen').textContent = s.scores.groen;
     const words = s.mode === 'words', tlm = s.mode === 'timeline', thm = s.mode === 'themes';
     for (const id of ['quizBtns', 'quizCur', 'quizLive', 'podBox']) $(id).style.display = quiz ? '' : 'none';
