@@ -415,9 +415,9 @@
   socket.on('sizes', sz => { if (state) { state.sizes = sz; $('nRood').textContent = sz.rood; $('nGroen').textContent = sz.groen; } });
   socket.on('video', cmd => {
     const v = $('vid'); if (v.style.display === 'none') return;
-    if (cmd === 'play') v.play().catch(() => {});
-    if (cmd === 'pause') v.pause();
-    if (cmd === 'restart') { v.currentTime = 0; v.play().catch(() => {}); }
+    if (cmd === 'play') { vidHeld = false; startVideo(v, true); }
+    if (cmd === 'pause') { vidHeld = true; v.pause(); }
+    if (cmd === 'restart') { vidHeld = false; v.currentTime = 0; startVideo(v, true); }
   });
   fetch('/api/join-url').then(r => r.json()).then(d => { $('url').textContent = d.url.replace(/^https?:\/\//, ''); });
 
@@ -473,6 +473,26 @@
     prevKey = key; prevPhase = s.phase;
   }
 
+  // ======================= video robuust starten =======================
+  // Browsers blokkeren soms afspelen met geluid (bijv. na verversen zonder klik op 'Klik om te starten').
+  // Dan proberen we het zonder geluid, en daarna nog een paar keer als de video blijft stilstaan.
+  let vidHeld = false, vidTry = 0;
+  const canSound = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+  function startVideo(v, keepPos) {
+    vidHeld = false; vidTry = 0;
+    v.muted = !canSound();
+    const go = () => v.play().catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } });
+    if (v.readyState >= 2 || keepPos) go(); else { v.addEventListener('canplay', go, { once: true }); go(); }
+  }
+  setInterval(() => {
+    const v = $('vid');
+    if (vidHeld || v.style.display === 'none' || !v.paused || v.ended || !v.src) return;
+    if (!state || state.mode !== 'quiz' || !['media', 'after', 'answers'].includes(state.phase)) return;
+    if (vidTry++ > 4) return;
+    v.muted = v.muted || !canSound();
+    v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+  }, 1200);
+
   // ======================= ronde 1 =======================
   // Rechthoek van het zichtbare beeld zelf (binnen object-fit: contain)
   function mediaBox() {
@@ -515,8 +535,8 @@
     }
     if (m.type === 'video') {
       img.style.display = 'none';
-      vid.src = m.url; vid.style.display = ''; vid.muted = false;
-      vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+      vid.src = m.url; vid.style.display = '';
+      startVideo(vid);
     } else {
       vid.style.display = 'none'; vid.removeAttribute('src');
       img.src = m.url; img.style.display = '';
@@ -884,7 +904,8 @@
       // tijd om: muziek met eigen slotklap laten uitklinken (geen gong eroverheen)
       const letRing = s.phase === 'closed' && prevPhase === 'countdown' && s.musicHit && !music.paused;
       if (!letRing) stopMusic();
-      if (vid.style.display !== 'none' && !['closed', 'reveal'].includes(s.phase)) vid.muted = false;
+      // geluid alleen aan als de browser dat toestaat (anders pauzeert hij de video)
+      if (vid.style.display !== 'none' && !['closed', 'reveal'].includes(s.phase) && canSound()) vid.muted = false;
       if (s.phase === 'closed' && !fromUnlock && prevPhase === 'countdown' && !letRing) gong();
       if (s.phase === 'closed') { $('banner').textContent = 'TIJD IS OM! Borden omhoog!'; $('banner').classList.add('on'); }
       if (s.phase === 'reveal' && !fromUnlock) { if (s.qType === 'statements') chime(); else playSfx(sfxGoed); }
