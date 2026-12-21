@@ -139,6 +139,13 @@
   button.pri { box-shadow:0 2px 0 rgba(0,0,0,.12); }
   #nextBtn, .scorebox .n, .timer, .pts .v { font-family:var(--font-display); font-weight:400; }
   #nextBtn { font-size:26px; letter-spacing:.01em; }
+  /* volgende-knop met voorbeeld van de volgende foto/video */
+  #nextBtn.prev { display:flex; align-items:center; gap:18px; padding:12px 18px; text-align:left; }
+  #nextBtn .nbthumb { flex:0 0 auto; width:240px; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:var(--navy-deep); box-shadow:0 0 0 3px rgba(255,255,255,.35); position:relative; }
+  #nextBtn .nbthumb img, #nextBtn .nbthumb video { width:100%; height:100%; object-fit:contain; display:block; }
+  #nextBtn .nbthumb .vid { position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,.6); color:#fff; font:700 12px var(--font-body); padding:2px 7px; border-radius:6px; }
+  #nextBtn .nbtxt { display:flex; flex-direction:column; gap:2px; }
+  #nextBtn .nbtxt small { font:600 15px var(--font-body); opacity:.85; letter-spacing:.02em; }
   #login { background:var(--navy); }
   #login .friemels { --f-kleur:var(--blauw); --f-opacity:.6; --f-size:1100px; position:fixed; }
   #login .card { position:relative; text-align:center; }
@@ -566,6 +573,34 @@
     return ['▶', false];
   }
 
+  // Welke foto/video komt er na een klik op de grote knop? (alleen ronde 1)
+  function nextPreview(s) {
+    if (s.mode !== 'quiz') return null;
+    const q = s.quiz, item = q.list[q.qNumber - 1];
+    const before = it => (it && it.slides || []).filter(m => !m.after), after = it => (it && it.slides || []).filter(m => m.after);
+    if (item && s.phase === 'media') { const b = before(item); if (q.slide < b.length - 1) return { m: b[q.slide + 1], label: `Volgende slide · ${q.slide + 2}/${b.length}` }; }
+    if (item && s.phase === 'closed') { const a = after(item); if (a.length) return { m: a[0], label: `Slide na de antwoorden · 1/${a.length}` }; }
+    if (item && s.phase === 'after') { const a = after(item); if (q.slide < a.length - 1) return { m: a[q.slide + 1], label: `Volgende slide · ${q.slide + 2}/${a.length}` }; }
+    if (['lobby', 'scores', 'reveal'].includes(s.phase) && q.qNumber < q.qTotal) {
+      const b = before(q.list[q.qNumber]);
+      if (b.length) return { m: b[0], label: `Volgende vraag · ${q.qNumber + 1}` };
+    }
+    return null;
+  }
+  function setNextBtn(lbl, pv) {
+    const btn = $('nextBtn');
+    const key = pv ? pv.m.file + '|' + pv.label : 'txt|' + lbl;
+    if (btn.dataset.k === key) return;   // niet steeds opnieuw opbouwen (video zou knipperen)
+    btn.dataset.k = key;
+    btn.classList.toggle('prev', !!pv);
+    if (!pv) { btn.textContent = lbl; return; }
+    const url = '/media/' + encodeURIComponent(pv.m.file);
+    const media = pv.m.type === 'video'
+      ? `<video src="${url}#t=0.5" muted playsinline preload="metadata"></video><span class="vid">▶ video</span>`
+      : `<img src="${url}" alt="">`;
+    btn.innerHTML = `<span class="nbthumb">${media}</span><span class="nbtxt"><small>${esc(pv.label)}</small>${esc(lbl.replace(/\s*\(\d+\/\d+\)$/, ''))}</span>`;
+  }
+
   function renderHeader() {
     $('cConn').textContent = st.connected;
     $('cRood').textContent = st.sizes.rood; $('cGroen').textContent = st.sizes.groen;
@@ -580,7 +615,7 @@
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === s.mode));
     $('phase').textContent = PHASE_NL[s.phase] || s.phase;
     const [lbl, dis] = nextLabel(s);
-    $('nextBtn').textContent = lbl; $('nextBtn').disabled = dis;
+    setNextBtn(lbl, nextPreview(s)); $('nextBtn').disabled = dis;
     $('sRood').textContent = s.scores.rood; $('sGroen').textContent = s.scores.groen;
     const words = s.mode === 'words', tlm = s.mode === 'timeline', thm = s.mode === 'themes';
     for (const id of ['quizBtns', 'quizCur', 'quizLive', 'podBox']) $(id).style.display = quiz ? '' : 'none';
